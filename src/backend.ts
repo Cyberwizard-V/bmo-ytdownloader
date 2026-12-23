@@ -36,6 +36,6 @@ const native = {
 
 export type Backend = typeof native;
 
-// `npm run dev` in a plain browser gets a fake backend for working on the UI.
+// Any non-production build opened in a plain browser gets a fake backend for working on the UI.
 export const backend: Backend =
-  import.meta.env.DEV && !isTauri() ? (await import("./mock")).mock : native;
+  import.meta.env.MODE !== "production" && !isTauri() ? (await import("./mock")).mock : native;

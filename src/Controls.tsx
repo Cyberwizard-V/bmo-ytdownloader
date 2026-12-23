@@ -1,3 +1,5 @@
+import { AnimatePresence, motion } from "motion/react";
+
 /** The front of BMO's body. Everything except the D-pad does something. */
 export function Controls(props: {
   dir: string;
@@ -13,9 +15,14 @@ export function Controls(props: {
         <path d="M21 3h18v18h18v18H39v18H21V39H3V21h18Z" />
       </svg>
       <button className="slot" onClick={props.onPickDir} title={props.dir}>
-        <span className="cartridge">
-          {/* Cut long paths at the front: the end is the part that matters. */}
-          <bdo dir="rtl"><bdi dir="ltr">{props.dir || "No folder yet"}</bdi></bdo>
+        <span className="slot-opening">
+          {/* A new folder drops into the slot as the old cartridge ejects. */}
+          <AnimatePresence initial={false}>
+            <motion.span key={props.dir} className="cartridge" initial={{ y: "-115%" }} animate={{ y: 0 }} exit={{ y: "115%" }} transition={{ type: "spring", stiffness: 300, damping: 26 }}>
+              {/* Cut long paths at the front: the end is the part that matters. */}
+              <bdo dir="rtl"><bdi dir="ltr">{props.dir || "No folder yet"}</bdi></bdo>
+            </motion.span>
+          </AnimatePresence>
         </span>
         <span className="control-label">Save to. Click to change</span>
       </button>

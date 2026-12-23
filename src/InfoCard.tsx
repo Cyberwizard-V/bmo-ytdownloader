@@ -1,8 +1,9 @@
 import { ListVideo } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { memo, useState, type Ref } from "react";
 import { formatDuration, formatSize } from "./format";
 import { availableItems, PlaylistPicker } from "./PlaylistPicker";
+import { SmoothHeight, Thumb } from "./smooth";
 import type { AudioFormat, MediaInfo, Output, Quality } from "./types";
 
 export interface Preferences {
@@ -56,7 +57,9 @@ function Choice(props: { group: string; selected: boolean; label: string; note?:
   );
 }
 
-export function InfoCard(props: {
+/** Memoized: a long playlist must not redraw every time a download makes progress. */
+export const InfoCard = memo(function InfoCard(props: {
+  ref?: Ref<HTMLElement>;
   info: MediaInfo;
   prefs: Preferences;
   scope: "video" | "playlist" | null;
@@ -78,7 +81,8 @@ export function InfoCard(props: {
   return (
     // layoutRoot: the highlights inside must ignore this card's own entrance movement.
     <motion.section
-      layout
+      ref={props.ref}
+      layout="position"
       layoutRoot
       className="card"
       initial={{ opacity: 0, y: 24, scale: 0.98 }}
@@ -87,7 +91,7 @@ export function InfoCard(props: {
     >
       <div className="summary">
         <div className="cover">
-          {info.thumbnail ? <img src={info.thumbnail} alt="" referrerPolicy="no-referrer" /> : <ListVideo />}
+          {info.thumbnail ? <Thumb src={info.thumbnail} /> : <ListVideo />}
         </div>
         <div>
           <h2>{info.title}</h2>
@@ -109,6 +113,7 @@ export function InfoCard(props: {
             <Choice group="kind" label="Video" selected={prefs.kind === "video"} onSelect={() => onPrefs({ kind: "video" })} />
             <Choice group="kind" label="Audio only" selected={prefs.kind === "audio"} onSelect={() => onPrefs({ kind: "audio" })} />
           </div>
+          <SmoothHeight>
           <motion.div
             key={prefs.kind}
             className="options"
@@ -139,6 +144,7 @@ export function InfoCard(props: {
                   />
                 ))}
           </motion.div>
+          </SmoothHeight>
           {info.entries && <PlaylistPicker entries={info.entries} selected={selected} onChange={setSelected} />}
           <div className="actions">
             <p>{info.entries && "Saved together in a folder named after the playlist."}</p>
@@ -154,4 +160,4 @@ export function InfoCard(props: {
       )}
     </motion.section>
   );
-}
+});

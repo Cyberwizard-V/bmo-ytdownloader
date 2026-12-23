@@ -1,7 +1,9 @@
 import { Check, FolderOpen, Play, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { memo, type Ref } from "react";
 import { formatEta, formatSize, formatSpeed } from "./format";
 import { Liquid } from "./Liquid";
+import { RollingNumber, Thumb } from "./smooth";
 import type { Item } from "./types";
 
 export const isActive = (item: Item) => ["queued", "starting", "downloading", "processing"].includes(item.state);
@@ -28,13 +30,16 @@ function status(item: Item): string {
   }
 }
 
-export function DownloadRow(props: {
+/** Memoized: progress on one download must not redraw the others. */
+export const DownloadRow = memo(function DownloadRow(props: {
+  /** Lets the list measure the row, so its neighbours glide when it leaves. */
+  ref?: Ref<HTMLLIElement>;
   item: Item;
-  onCancel: () => void;
-  onRetry: () => void;
-  onRemove: () => void;
-  onOpen: () => void;
-  onReveal: () => void;
+  onCancel: (item: Item) => void;
+  onRetry: (item: Item) => void;
+  onRemove: (item: Item) => void;
+  onOpen: (item: Item) => void;
+  onReveal: (item: Item) => void;
 }) {
   const { item } = props;
   const active = isActive(item);
@@ -42,7 +47,8 @@ export function DownloadRow(props: {
 
   return (
     <motion.li
-      layout
+      ref={props.ref}
+      layout="position"
       className="row"
       data-state={item.state}
       initial={{ opacity: 0, y: -20, scale: 0.97 }}
@@ -53,11 +59,13 @@ export function DownloadRow(props: {
         className="cover"
         {...(active && { role: "progressbar", "aria-label": item.title, "aria-valuenow": percent, "aria-valuemin": 0, "aria-valuemax": 100 })}
       >
-        {item.thumbnail && <img src={item.thumbnail} alt="" referrerPolicy="no-referrer" />}
+        {item.thumbnail && <Thumb src={item.thumbnail} />}
         <AnimatePresence>
           {active && <Liquid key="liquid" level={item.percent} calm={item.state === "queued"} />}
           {active && item.state !== "queued" && (
-            <motion.span key="percent" className="percent" exit={{ opacity: 0 }}>{percent}%</motion.span>
+            <motion.span key="percent" className="percent" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }}>
+              <RollingNumber value={percent} />%
+            </motion.span>
           )}
           {item.state === "done" && (
             <motion.span
@@ -82,18 +90,18 @@ export function DownloadRow(props: {
         <p title={item.error ?? undefined}>{status(item)}</p>
       </div>
       <div className="row-actions">
-        {active && <button aria-label="Cancel" title="Cancel" onClick={props.onCancel}><X size={18} /></button>}
+        {active && <button aria-label="Cancel" title="Cancel" onClick={() => props.onCancel(item)}><X size={18} /></button>}
         {item.state === "done" && item.path && (
           <>
-            {!item.request.playlist && <button aria-label="Play" title="Play" onClick={props.onOpen}><Play size={18} /></button>}
-            <button aria-label="Show in folder" title="Show in folder" onClick={props.onReveal}><FolderOpen size={18} /></button>
+            {!item.request.playlist && <button aria-label="Play" title="Play" onClick={() => props.onOpen(item)}><Play size={18} /></button>}
+            <button aria-label="Show in folder" title="Show in folder" onClick={() => props.onReveal(item)}><FolderOpen size={18} /></button>
           </>
         )}
         {(item.state === "error" || item.state === "cancelled") && (
-          <button aria-label="Try again" title="Try again" onClick={props.onRetry}><RotateCcw size={18} /></button>
+          <button aria-label="Try again" title="Try again" onClick={() => props.onRetry(item)}><RotateCcw size={18} /></button>
         )}
-        {!active && <button aria-label="Remove from list" title="Remove from list" onClick={props.onRemove}><X size={18} /></button>}
+        {!active && <button aria-label="Remove from list" title="Remove from list" onClick={() => props.onRemove(item)}><X size={18} /></button>}
       </div>
     </motion.li>
   );
-}
+});

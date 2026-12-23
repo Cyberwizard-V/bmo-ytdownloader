@@ -1,5 +1,6 @@
 import { Check, Minus } from "lucide-react";
 import { formatDuration } from "./format";
+import { Thumb } from "./smooth";
 import type { Entry } from "./types";
 
 /** `selected` holds playlist numbers, which start at 1. */
@@ -30,11 +31,11 @@ export function PlaylistPicker(props: { entries: Entry[]; selected: Set<number>;
         {entries.map((entry, index) => {
           const item = index + 1;
           return (
-            <li key={item}>
+            <li key={item} style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}>
               <label className="pick" data-off={!entry.available || undefined}>
                 <input type="checkbox" checked={selected.has(item)} disabled={!entry.available} onChange={() => toggle(item)} />
                 <span className="box">{selected.has(item) && <Check strokeWidth={4} />}</span>
-                <span className="cover">{entry.thumbnail && <img src={entry.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" />}</span>
+                <span className="cover">{entry.thumbnail && <Thumb src={entry.thumbnail} lazy />}</span>
                 <span className="pick-title" title={entry.title}>{item}. {entry.available ? entry.title : "Private or deleted video"}</span>
                 {entry.duration && <span className="pick-time">{formatDuration(entry.duration)}</span>}
               </label>

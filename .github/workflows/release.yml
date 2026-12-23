@@ -1,0 +1,38 @@
+# Pushing a tag like v1.2.3 builds the app and publishes it as a release.
+# Release notes come from docs/releases/<tag>.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check the tag matches the app version
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./src-tauri/tauri.conf.json').version")"
+      - run: cargo test --lib --manifest-path src-tauri/Cargo.toml
+      - run: npx tauri build
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out
+          cp src-tauri/target/release/siphon-app.exe "out/BMO-portable.exe"
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe "out/BMO-setup.exe"
+          (cd out && sha256sum *.exe > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" out/* --verify-tag \
+            --title "BMO ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"

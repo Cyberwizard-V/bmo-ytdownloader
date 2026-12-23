@@ -12,6 +12,8 @@
   --green: #45c04f;
   --red: #dd1f4b;
   --line: 2.5px solid var(--ink);
+  /* A gentle overshoot for things that spring back after a press. */
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
   color-scheme: light;
   font-family: "Fredoka Variable", "Segoe UI", sans-serif;
   font-size: 16px;
@@ -77,7 +79,8 @@ button:disabled { cursor: default; opacity: 0.5; }
 
 .card { background: var(--paper); border: var(--line); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .cover { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 12px; border: var(--line); background: var(--body-light); display: grid; place-items: center; flex: none; }
-.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.35s ease-out; }
+.cover img[data-shown] { opacity: 1; }
 .summary { display: flex; gap: 16px; }
 .summary .cover { width: 208px; align-self: start; }
 .summary > :last-child { flex: 1; min-width: 0; }
@@ -102,7 +105,8 @@ button:disabled { cursor: default; opacity: 0.5; }
 
 .picker { border: var(--line); border-radius: 14px; overflow: hidden; }
 .picker ul { max-height: 226px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--body-dark) transparent; }
-.picker li { content-visibility: auto; contain-intrinsic-size: auto 54px; }
+.picker li { animation: arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; content-visibility: auto; contain-intrinsic-size: auto 54px; }
+@keyframes arrive { from { opacity: 0; transform: translateX(-14px); } }
 .pick { position: relative; display: flex; align-items: center; gap: 12px; padding: 6px 14px; cursor: pointer; }
 .pick:has(:focus-visible) { outline-offset: -3px; }
 .pick:hover { background: var(--screen); }
@@ -120,18 +124,19 @@ button:disabled { cursor: default; opacity: 0.5; }
 .actions p { color: var(--muted); font-size: 0.93rem; text-wrap: balance; }
 /* Keep Download in view however long the list above it is. */
 .stage .card .actions { position: sticky; bottom: -28px; z-index: 1; margin: 0 -16px -16px; padding: 12px 16px 20px; background: var(--paper); border-radius: 0 0 20px 20px; }
-.primary, .secondary { height: 48px; padding: 0 24px; border: var(--line); border-radius: 15px; font-weight: 600; flex: none; box-shadow: 0 4px 0 var(--ink); transition: transform 0.08s, box-shadow 0.08s; }
+.primary, .secondary { height: 48px; padding: 0 24px; border: var(--line); border-radius: 15px; font-weight: 600; flex: none; box-shadow: 0 4px 0 var(--ink); transition: transform 0.55s var(--spring), box-shadow 0.55s var(--spring); }
+.primary:active, .secondary:active, .control:active .shape { transition-duration: 0.06s; }
 .primary { background: var(--red); color: #fff; }
 .primary:hover:enabled { background: #c91841; }
 .secondary { background: var(--paper); }
 .primary:active:enabled, .secondary:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
 .problem { font-weight: 500; text-align: center; text-wrap: balance; user-select: text; }
 
-.skeleton .cover, .skeleton i { background: linear-gradient(100deg, var(--screen) 40%, #a9e6cd 50%, var(--screen) 60%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+.skeleton .cover, .skeleton i { position: relative; overflow: hidden; background: var(--screen); }
+.skeleton .cover::after, .skeleton i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, #a9e6cd 50%, transparent 80%); animation: sweep 1.3s ease-in-out infinite; }
 .skeleton i { display: block; height: 16px; border-radius: 6px; margin: 4px 0 12px; }
 .skeleton i:nth-child(2) { width: 70%; }
 .skeleton i:nth-child(3) { width: 35%; }
-@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 .downloads-head { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin-bottom: 6px; }
 .quiet { padding: 4px 12px; font-size: 0.93rem; font-weight: 500; }
@@ -139,7 +144,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .downloads ul { display: grid; gap: 8px; }
 .row { display: flex; align-items: center; gap: 14px; padding: 8px 10px; border-radius: 18px; border: var(--line); background: var(--paper); }
 .row .cover { width: 124px; }
-.row .cover img { transition: filter 0.6s; }
+.row .cover img { transition: opacity 0.35s ease-out, filter 0.6s; }
 .row:not([data-state="done"]) .cover img { filter: grayscale(0.8) brightness(0.8); }
 .row-text { flex: 1; min-width: 0; }
 .row-text h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -149,11 +154,18 @@ button:disabled { cursor: default; opacity: 0.5; }
 .row-actions button { width: 38px; height: 38px; }
 .row-actions button:hover { background: var(--screen); }
 .percent { position: relative; padding: 0 9px; border-radius: 9px; background: var(--paper); font-size: 1.1rem; font-weight: 650; }
+.rolling { display: inline-flex; vertical-align: top; }
+.digit { display: block; height: 1.4em; overflow: hidden; text-align: center; }
+.digit > span { display: grid; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .badge { position: absolute; right: 5px; bottom: 5px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; background: var(--green); }
 .badge.bad { background: var(--red); color: #fff; }
 
-.liquid { position: absolute; inset: 0; background: var(--yellow); opacity: 0.88; }
-.wave { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 12px; fill: var(--yellow); animation: drift 2.6s linear infinite; }
+.smooth-height { overflow: clip; overflow-clip-margin: 8px; }
+.vessel-fill { position: absolute; inset: 0; opacity: 0.88; }
+/* Progress arrives in steps; a linear glide between them reads as one steady pour. */
+.liquid { position: absolute; inset: 0; background: var(--yellow); transition: transform 0.45s linear; will-change: transform; }
+@starting-style { .liquid { transform: translateY(115%) !important; } }
+.wave { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 12px; fill: var(--yellow); animation: drift 2.6s linear infinite; will-change: transform; }
 .wave.back { opacity: 0.5; height: 17px; animation-duration: 4.1s; animation-direction: reverse; }
 .liquid[data-calm] .wave { animation-play-state: paused; }
 @keyframes drift { to { transform: translateX(-50%); } }
@@ -164,11 +176,13 @@ button:disabled { cursor: default; opacity: 0.5; }
 .dpad { width: 62px; flex: none; align-self: center; overflow: visible; }
 .dpad path { fill: var(--yellow); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 4px 0 var(--ink)); }
 .slot { flex: 1; min-width: 0; flex-direction: column; gap: 7px; }
-.cartridge { width: 100%; height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: var(--line); border-top-width: 9px; background: var(--paper); font-weight: 550; transition: transform 0.18s, background-color 0.18s; }
+.slot-opening { position: relative; width: 100%; height: 48px; overflow: hidden; border-radius: 14px; background: var(--ink); transition: transform 0.55s var(--spring); }
+.cartridge { position: absolute; inset: 0; padding: 0 16px; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: var(--line); border-top-width: 9px; background: var(--paper); font-weight: 550; transition: background-color 0.18s; }
 .cartridge bdo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slot:hover .cartridge { transform: translateY(-4px); background: var(--yellow); }
+.slot:hover .slot-opening { transform: translateY(-4px); }
+.slot:hover .cartridge { background: var(--yellow); }
 .control { flex-direction: column; gap: 7px; min-width: 60px; }
-.shape { display: block; transition: transform 0.08s, box-shadow 0.08s; }
+.shape { display: block; transition: transform 0.55s var(--spring), box-shadow 0.55s var(--spring); }
 .green, .red { border-radius: 50%; border: var(--line); box-shadow: 0 5px 0 var(--ink); margin-bottom: 4px; }
 .green { width: 34px; height: 34px; background: var(--green); }
 .red { width: 54px; height: 54px; background: var(--red); }

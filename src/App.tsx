@@ -8,6 +8,7 @@ import { DownloadRow, isActive } from "./DownloadRow";
 import { errorText, parseLink } from "./format";
 import { defaultPreferences, InfoCard, resolveOutput, type Preferences } from "./InfoCard";
 import { Setup } from "./Setup";
+import { useStable } from "./smooth";
 import { TitleBar } from "./TitleBar";
 import type { DownloadRequest, Item, MediaInfo } from "./types";
 
@@ -160,7 +161,7 @@ export function App() {
     }
   };
 
-  const download = (picked: number[] | null) => {
+  const download = useStable((picked: number[] | null) => {
     if (lookup.state !== "ready") return;
     const { url, info } = lookup;
     const { output, label } = resolveOutput(info, prefs);
@@ -168,12 +169,20 @@ export function App() {
     setItems((all) => [{ ...fresh, id: request.id, request, title: info.title, thumbnail: info.thumbnail, label }, ...all]);
     clear();
     void start(request);
-  };
+  });
 
-  const retry = (item: Item) => {
+  const retry = useStable((item: Item) => {
     setItems((all) => all.map((i) => (i.id === item.id ? { ...i, ...fresh } : i)));
     void start(item.request);
-  };
+  });
+  const cancel = useStable((item: Item) => void backend.cancelDownload(item.id).catch(report));
+  const open = useStable((item: Item) => void backend.openFile(item.path!).catch(report));
+  const reveal = useStable((item: Item) => void backend.showInFolder(item.path!).catch(report));
+  const removeOne = useStable((item: Item) => remove([item]));
+  const changePrefs = useStable((patch: Partial<Preferences>) => setPrefs((p) => ({ ...p, ...patch })));
+  const changeScope = useStable((whole: boolean) => {
+    if (lookup.state === "ready") void look(lookup.url, whole);
+  });
 
   const remove = (gone: Item[]) => {
     const ids = new Set(gone.map((i) => i.id));
@@ -215,7 +224,9 @@ export function App() {
               <motion.div layout="position" className="hero">
                 <div className="greeting">
                   <motion.div layout className="face-frame"><Face mood={mood} /></motion.div>
-                  <motion.h1 key={line} role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>{line}</motion.h1>
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.h1 key={line} role="status" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14, transition: { duration: 0.14 } }}>{line}</motion.h1>
+                  </AnimatePresence>
                 </div>
                 <form
                   className="linkbar"
@@ -263,8 +274,8 @@ export function App() {
                     info={lookup.info}
                     scope={lookup.scope}
                     prefs={prefs}
-                    onScope={(whole) => void look(lookup.url, whole)}
-                    onPrefs={(patch) => setPrefs((p) => ({ ...p, ...patch }))}
+                    onScope={changeScope}
+                    onPrefs={changePrefs}
                     onDownload={download}
                   />
                 )}
@@ -282,11 +293,11 @@ export function App() {
                         <DownloadRow
                           key={item.id}
                           item={item}
-                          onCancel={() => backend.cancelDownload(item.id).catch(report)}
-                          onRetry={() => retry(item)}
-                          onRemove={() => remove([item])}
-                          onOpen={() => backend.openFile(item.path!).catch(report)}
-                          onReveal={() => backend.showInFolder(item.path!).catch(report)}
+                          onCancel={cancel}
+                          onRetry={retry}
+                          onRemove={removeOne}
+                          onOpen={open}
+                          onReveal={reveal}
                         />
                       ))}
                     </AnimatePresence>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-label="BMO, a teal game console with a smiling face, next to the letters BMO">
+  <style>
+    .eyes { animation: blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
+    .look { animation: look 9s ease-in-out infinite; }
+    .hop { animation: hop 3.4s ease-in-out infinite; }
+    .press { animation: press 4.6s infinite; }
+    .tape { animation: tape 6s cubic-bezier(.3,1.4,.5,1) infinite; }
+    @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+    @keyframes look { 0%, 30%, 100% { transform: translateX(0); } 38%, 56% { transform: translateX(16px); } 64%, 82% { transform: translateX(-12px); } }
+    @keyframes hop { 50% { transform: translateY(-7px); } }
+    @keyframes press { 0%, 60%, 72%, 100% { transform: translateY(0); } 65% { transform: translateY(8px); } }
+    @keyframes tape { 0%, 78% { transform: translateY(0); } 86% { transform: translateY(46px); } 86.1%, 90% { transform: translateY(-46px); } 100% { transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <defs><clipPath id="slot"><rect x="128" y="299" width="150" height="38" rx="10"/></clipPath></defs>
+  <rect width="1200" height="420" rx="36" fill="#63c1aa"/>
+  <g stroke="#12372f" stroke-linecap="round" stroke-linejoin="round">
+    <g class="hop">
+      <rect x="84" y="34" width="460" height="352" rx="44" fill="#7fd3be" stroke-width="9"/>
+      <rect x="116" y="62" width="396" height="212" rx="32" fill="#d5f8e4" stroke-width="8"/>
+      <g class="look"><g class="eyes" fill="#12372f" stroke="none"><ellipse cx="236" cy="138" rx="12" ry="19"/><ellipse cx="392" cy="138" rx="12" ry="19"/></g></g>
+      <path d="M258 194Q314 244 370 194" fill="none" stroke-width="11"/>
+      <rect x="128" y="299" width="150" height="38" rx="10" fill="#12372f" stroke="none"/>
+      <g clip-path="url(#slot)"><rect class="tape" x="132" y="307" width="142" height="30" rx="7" fill="#f5fff9" stroke="none"/></g>
+      <rect x="128" y="299" width="150" height="38" rx="10" fill="none" stroke-width="6"/>
+      <path d="M322 296h24v20h20v24h-20v20h-24v-20h-20v-24h20Z" fill="#ffd23c" stroke-width="6"/>
+      <path d="M408 304 428 338H388Z" fill="#4fc0ec" stroke-width="6"/>
+      <circle cx="396" cy="360" r="8" fill="#45c04f" stroke-width="5"/>
+      <circle cx="472" cy="336" r="26" fill="#12372f" stroke-width="6"/>
+      <circle class="press" cx="472" cy="326" r="26" fill="#dd1f4b" stroke-width="6"/>
+    </g>
+    <g fill="none" stroke-width="46">
+      <path d="M646 118V302M646 118H700a46 46 0 0 1 0 92H646M700 210h8a46 46 0 0 1 0 92H646"/>
+      <path d="M822 302V118L888 214 954 118V302"/>
+      <ellipse cx="1088" cy="210" rx="66" ry="92"/>
+    </g>
+  </g>
+</svg>
