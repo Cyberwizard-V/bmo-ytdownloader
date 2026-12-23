@@ -27,10 +27,18 @@
 - **Several downloads at once**, which you can cancel, resume and give a speed limit
 - **Converts files** you already have between MP4, MKV, WebM, MOV, GIF, MP3, M4A, WAV, FLAC, OGG and Opus. Drag in as many as you like
 - **Works with Claude** and other AI agents
-- **Updates itself** from this page's releases
+- **Updates itself**: when a new release is out, the green button turns yellow and says **New BMO!** Press it to update
 - **Tidy saving**: only finished files land in your folder, and nothing is ever overwritten
 
 BMO also has feelings: the eyes follow your mouse, and the face changes when BMO is searching, downloading, done or stuck.
+
+## New in 0.3.1
+
+- **Safer:** BMO only starts Windows' own system tools, hangs up on silent agent connections, and unpacks its tools with an updated library
+- **An installer that looks like BMO**, and an uninstaller that's sad to see you go
+- The old project name is gone. Your settings and tools move over by themselves
+
+[Full release notes](docs/releases/v0.3.1.md)
 
 ## Get BMO
 
@@ -38,7 +46,10 @@ BMO also has feelings: the eyes follow your mouse, and the face changes when BMO
 2. Download **BMO-setup.exe** to install it, or **BMO-portable.exe** to run it without installing.
 3. On first start, press **Download tools**. BMO fetches yt-dlp, FFmpeg and Deno (about 275 MB) from their official GitHub releases and verifies their checksums.
 
-Windows may say it doesn't recognize the app, because BMO isn't [code-signed](#code-signing-policy) yet. If you downloaded it from this page, choose **More info**, then **Run anyway**. You can compare your file with `SHA256SUMS.txt` in the release first.
+> [!NOTE]
+> **Windows may warn you.** BMO isn't [code-signed](#code-signing-policy) yet, so Windows doesn't recognize it. If you downloaded it from this page, choose **More info**, then **Run anyway**. You can compare your file with `SHA256SUMS.txt` in the release first.
+
+<p align="center"><img src="docs/installer.png" alt="The installer, with BMO waving and asking to move in" width="736"></p>
 
 ## The buttons
 
@@ -104,6 +115,12 @@ claude mcp add --scope user bmo -- "C:\path\to\BMO.exe" mcp
 
 BMO opens by itself when the agent needs it, and its downloads show up in your window with an **Agent** label. Only programs running under your own Windows account, or as an administrator, can connect, nothing is opened to the network, and agents can only save to local drives. If you move `BMO.exe`, run the command again with the new path.
 
+## Updates
+
+BMO looks for new releases by itself. When there is one, the green **Update** button turns yellow and says **New BMO!** Press it, and BMO updates and restarts.
+
+<p align="center"><img src="docs/update.png" alt="BMO offering a new version, with the update button turned yellow" width="736"></p>
+
 ## If something goes wrong
 
 **"YouTube wants proof that this network isn't a bot."** YouTube often shows this to VPN addresses. Turn the VPN off and try again, or wait a while.
@@ -145,7 +162,7 @@ Run the tests with `cargo test --manifest-path src-tauri/Cargo.toml`. If a build
 | `src/backend.ts` | The only file that talks to Rust |
 | `src-tauri/installer/` | The installer's look and words |
 
-Pushing a tag such as `v0.1.1` builds and publishes a release. Its notes come from `docs/releases/`.
+Pushing a tag such as `v0.3.1` builds and publishes a release. Its notes come from `docs/releases/`.
 
 </details>
 
@@ -155,6 +172,10 @@ Releases aren't signed yet. Until they are, compare your download with `SHA256SU
 
 - **Author, reviewer and approver:** [Cyberwizard-V](https://github.com/Cyberwizard-V)
 - **Privacy:** BMO collects nothing about you. It contacts the site of the link you give it, and GitHub for its tools and updates. You can turn off looking for new versions of BMO in **Settings**. The download engine still checks GitHub for updates every few days.
+
+## Made with AI
+
+BMO is mostly vibecoded: most of the code was written by AI, with a human steering. The code is open, so have a look, and [say so](https://github.com/Cyberwizard-V/bmo-ytdownloader/issues) if you spot something odd.
 
 ## Thanks
 

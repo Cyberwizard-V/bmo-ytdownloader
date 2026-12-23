@@ -89,7 +89,7 @@ export const mock: Backend = {
   showInFolder: async () => {},
   onDownload: async (h) => { downloads.add(h); return () => downloads.delete(h); },
   onEngine: async (h) => { engines.add(h); return () => engines.delete(h); },
-  getSettings: async () => ({ settings, saved: true, version: "0.3.0", exe: "C:\\Apps\\BMO.exe" }),
+  getSettings: async () => ({ settings, saved: true, version: "0.3.1", exe: "C:\\Apps\\BMO.exe" }),
   saveSettings: async (next) => { settings = next; settingsHandlers.forEach((h) => h(next)); },
   onSettings: async (h) => { settingsHandlers.add(h); return () => settingsHandlers.delete(h); },
   sessionDownloads: async () => [],
