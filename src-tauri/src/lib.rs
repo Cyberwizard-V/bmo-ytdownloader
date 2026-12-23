@@ -3,6 +3,7 @@ mod convert;
 mod download;
 mod engine;
 mod info;
+mod moving;
 mod settings;
 mod tether;
 mod updater;
@@ -125,6 +126,8 @@ fn show_in_folder(handle: tauri::AppHandle, path: PathBuf) -> Result<(), String>
 }
 
 pub fn run() {
+    let context = tauri::generate_context!();
+    moving::move_in(&context.config().identifier);
     tauri::Builder::default()
         // Must be registered first: a second launch just focuses the running window.
         .plugin(tauri_plugin_single_instance::init(|handle, _, _| {
@@ -187,7 +190,7 @@ pub fn run() {
             open_link,
             show_in_folder,
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("failed to start BMO");
 }
 

@@ -3,7 +3,7 @@
   "productName": "BMO",
   "version": "0.3.0",
   "mainBinaryName": "BMO",
-  "identifier": "app.siphon.desktop",
+  "identifier": "app.bmo.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -38,6 +38,17 @@
     "license": "MIT",
     "shortDescription": "BMO, a YouTube downloader and converter",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
-    "windows": { "nsis": { "installMode": "currentUser" } }
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "installer/bmo.nsh",
+        "customLanguageFiles": { "English": "installer/words.nsh" },
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "installer/side-100.bmp",
+        "headerImage": "installer/header-100.bmp",
+        "uninstallerHeaderImage": "installer/header-sad-100.bmp"
+      }
+    }
   }
 }

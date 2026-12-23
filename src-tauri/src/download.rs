@@ -608,7 +608,7 @@ mod tests {
 
     #[test]
     fn delivering_never_overwrites() {
-        let root = std::env::temp_dir().join(format!("siphon-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("bmo-test-{}", std::process::id()));
         let (work, dir) = (root.join("work"), root.join("out"));
         std::fs::create_dir_all(&work).unwrap();
         let source = work.join("a.b.mp4");

@@ -1,5 +1,5 @@
 [package]
-name = "siphon"
+name = "bmo"
 version = "0.3.0"
 description = "BMO, a YouTube downloader and converter"
 edition = "2021"
@@ -32,9 +32,9 @@ strip = true
 lto = "thin"
 
 [lib]
-name = "siphon"
+name = "bmo"
 path = "src/lib.rs"
 
 [[bin]]
-name = "siphon-app"
+name = "bmo-app"
 path = "src/main.rs"
