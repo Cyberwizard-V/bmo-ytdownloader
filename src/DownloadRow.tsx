@@ -57,7 +57,7 @@ export const DownloadRow = memo(function DownloadRow(props: {
     >
       <div
         className="cover"
-        {...(active && { role: "progressbar", "aria-label": item.title, "aria-valuenow": percent, "aria-valuemin": 0, "aria-valuemax": 100 })}
+        {...(active && { role: "progressbar", "aria-label": item.title ?? item.request.url, "aria-valuenow": percent, "aria-valuemin": 0, "aria-valuemax": 100 })}
       >
         {item.thumbnail && <Thumb src={item.thumbnail} />}
         <AnimatePresence>
@@ -86,7 +86,10 @@ export const DownloadRow = memo(function DownloadRow(props: {
         </AnimatePresence>
       </div>
       <div className="row-text">
-        <h3 title={item.title}>{item.title}</h3>
+        <h3 title={item.title ?? item.request.url}>
+          {item.id.startsWith("agent-") && <span className="tag">Agent</span>}
+          {item.title ?? item.request.url}
+        </h3>
         <p title={item.error ?? undefined}>{status(item)}</p>
       </div>
       <div className="row-actions">

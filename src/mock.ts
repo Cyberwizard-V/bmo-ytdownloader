@@ -1,10 +1,15 @@
 import type { Backend } from "./backend";
-import type { DownloadUpdate, EngineProgress } from "./types";
+import type { DownloadUpdate, EngineProgress, Settings } from "./types";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const downloads = new Set<(u: DownloadUpdate) => void>();
 const engines = new Set<(p: EngineProgress) => void>();
 const cancelled = new Set<string>();
+const settingsHandlers = new Set<(s: Settings) => void>();
+let settings: Settings = {
+  dir: "C:\\Users\\you\\Downloads", kind: "video", res: 1080, audio: "mp3", quick: false, speed_limit: 0, parallel: 3,
+  playlist_folder: true, check_updates: true, boot_animation: true, agents: false,
+};
 const params = new URLSearchParams(location.search);
 
 const cover =
@@ -53,7 +58,7 @@ export const mock: Backend = {
   },
   startDownload: async (request) => {
     const update: DownloadUpdate = {
-      id: request.id, state: "starting", percent: 0, speed: null, eta: null, item: null,
+      id: request.id, title: null, thumbnail: null, state: "starting", percent: 0, speed: null, eta: null, item: null,
       items: null, path: null, size: null, skipped: 0, error: null,
     };
     const send = (patch: Partial<DownloadUpdate>) => {
@@ -63,6 +68,7 @@ export const mock: Backend = {
     void (async () => {
       send({});
       await wait(600);
+      if (!request.title) send({ title: "Crossing the high plateau in winter", thumbnail: cover });
       for (let percent = 0; percent <= 100; percent += 1.5) {
         if (cancelled.delete(request.id)) return send({ state: "cancelled", speed: null, eta: null });
         send({ state: "downloading", percent, speed: 18.4e6, eta: Math.round((100 - percent) / 10) });
@@ -80,7 +86,15 @@ export const mock: Backend = {
   showInFolder: async () => {},
   onDownload: async (h) => { downloads.add(h); return () => downloads.delete(h); },
   onEngine: async (h) => { engines.add(h); return () => engines.delete(h); },
-  defaultDir: async () => "C:\\Users\\you\\Downloads",
+  getSettings: async () => ({ settings, saved: true, version: "0.2.0", exe: "C:\\Apps\\BMO.exe" }),
+  saveSettings: async (next) => { settings = next; settingsHandlers.forEach((h) => h(next)); },
+  onSettings: async (h) => { settingsHandlers.add(h); return () => settingsHandlers.delete(h); },
+  sessionDownloads: async () => [],
+  onAdded: async () => () => {},
+  checkAppUpdate: async () => (params.has("update") ? { version: "9.9.9", notes: "" } : null),
+  installAppUpdate: async () => { await wait(2000); throw "This is only a preview."; },
+  onAppUpdate: async () => () => {},
+  copy: async () => {},
   pickDir: async () => "D:\\Videos",
   readClipboard: async () => "https://www.youtube.com/watch?v=abc123&list=PL42",
   minimize: async () => {},

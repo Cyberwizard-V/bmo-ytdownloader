@@ -36,7 +36,12 @@ button:disabled { cursor: default; opacity: 0.5; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 .titlebar { display: flex; align-items: center; height: 42px; flex: none; padding-left: 24px; }
-.wordmark { font-weight: 650; font-size: 1.1rem; margin-right: auto; }
+.wordmark { font-weight: 650; font-size: 1.1rem; margin-right: 24px; }
+.navtabs { display: flex; gap: 4px; align-self: flex-end; margin-right: auto; }
+.navtabs button { position: relative; height: 34px; padding: 0 18px; font-weight: 550; border-radius: 13px 13px 0 0; border: 4px solid transparent; border-bottom: 0; }
+.navtabs button:hover { background: var(--body-light); }
+/* The open tab grows out of the screen by covering its top border. */
+.navtabs button[aria-current] { height: 38px; margin-bottom: -4px; z-index: 1; background: var(--screen); border-color: var(--ink); }
 .window { width: 44px; height: 42px; border-radius: 0; }
 .window:hover { background: var(--body-light); }
 .window.close:hover { background: var(--red); color: #fff; }
@@ -47,6 +52,17 @@ button:disabled { cursor: default; opacity: 0.5; }
 .stage[data-empty] { justify-content: center; }
 .stage > * { width: 100%; max-width: 720px; flex: none; }
 .hero { display: grid; gap: 14px; }
+.quickbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; }
+.switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; font-weight: 550; cursor: pointer; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch small { display: block; max-width: 56ch; font-size: 0.9rem; font-weight: 400; color: var(--muted); }
+.track { flex: none; width: 52px; height: 30px; padding: 2px; border: var(--line); border-radius: 15px; background: var(--paper); transition: background-color 0.18s; }
+.knob { display: block; width: 21px; height: 21px; border: var(--line); border-radius: 50%; background: var(--ink); transition: transform 0.5s var(--spring), background-color 0.18s; }
+.switch :checked + .track { background: var(--green); }
+.switch :checked + .track .knob { transform: translateX(22px); background: var(--paper); }
+.switch :focus-visible + .track { outline: 3px solid var(--ink); outline-offset: 2px; }
+.select { appearance: none; height: 38px; padding: 0 34px 0 14px; font: inherit; font-weight: 550; color: inherit; cursor: pointer; border: var(--line); border-radius: 12px; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5' fill='none' stroke='%2312372f' stroke-width=%272.5%27 stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 12px; }
+.select:hover { background-color: #ffe9a3; }
 .greeting { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .face-frame { width: 84px; flex: none; }
 [data-empty] .hero { gap: 18px; }
@@ -103,6 +119,18 @@ button:disabled { cursor: default; opacity: 0.5; }
 .choice-note { font-size: 0.88rem; color: var(--muted); }
 [data-selected] .choice-note { color: inherit; }
 
+.settings { gap: 26px; padding-top: 24px; }
+.settings .options { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+.group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.group + .group { border-top: var(--line); padding-top: 22px; }
+.group-note { color: var(--muted); margin-top: -8px; }
+.line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-weight: 550; }
+.path { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.connect { display: grid; gap: 12px; }
+.connect code { padding: 12px 14px; border-radius: 12px; background: var(--ink); color: var(--screen); font: 0.9rem/1.5 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; user-select: text; }
+.connect .line { justify-content: flex-start; padding-bottom: 6px; }
+
+.tag { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 7px; background: var(--blue); font-size: 0.8rem; font-weight: 600; }
 .picker { border: var(--line); border-radius: 14px; overflow: hidden; }
 .picker ul { max-height: 226px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--body-dark) transparent; }
 .picker li { animation: arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; content-visibility: auto; contain-intrinsic-size: auto 54px; }
@@ -141,7 +169,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .downloads-head { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin-bottom: 6px; }
 .quiet { padding: 4px 12px; font-size: 0.93rem; font-weight: 500; }
 .quiet:hover { background: var(--paper); }
-.downloads ul { display: grid; gap: 8px; }
+.downloads ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .row { display: flex; align-items: center; gap: 14px; padding: 8px 10px; border-radius: 18px; border: var(--line); background: var(--paper); }
 .row .cover { width: 124px; }
 .row .cover img { transition: opacity 0.35s ease-out, filter 0.6s; }
@@ -192,6 +220,15 @@ button:disabled { cursor: default; opacity: 0.5; }
 .control:hover:enabled .triangle { filter: brightness(1.1) drop-shadow(0 4px 0 var(--ink)); }
 .control:active:enabled .shape { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 .control:active:enabled .triangle { box-shadow: none; filter: none; }
+.control, .slot, .dpad { animation: button-in 0.6s var(--spring) backwards; }
+.slot { animation-delay: 0.05s; }
+.control:nth-of-type(2) { animation-delay: 0.1s; }
+.control:nth-of-type(3) { animation-delay: 0.15s; }
+.control:nth-of-type(4) { animation-delay: 0.2s; }
+@keyframes button-in { from { transform: scale(0.4); } }
+/* Hold them back until BMO is awake. */
+body:has(#boot:not(.done)) :is(.control, .slot, .dpad) { animation-play-state: paused; }
+.green[data-ready] { background: var(--yellow); animation: pulse 0.7s ease-in-out infinite alternate; }
 .green[data-busy] { animation: pulse 0.6s ease-in-out infinite alternate; }
 @keyframes pulse { to { transform: scale(0.8); } }
 

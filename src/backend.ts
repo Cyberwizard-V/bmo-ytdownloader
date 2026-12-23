@@ -1,10 +1,9 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { downloadDir } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { readText } from "@tauri-apps/plugin-clipboard-manager";
+import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { open } from "@tauri-apps/plugin-dialog";
-import type { DownloadRequest, DownloadUpdate, EngineProgress, MediaInfo } from "./types";
+import type { AppUpdate, DownloadRequest, DownloadUpdate, EngineProgress, LoadedSettings, MediaInfo, SessionDownload, Settings } from "./types";
 
 const native = {
   engineReady: () => invoke<boolean>("engine_ready"),
@@ -20,7 +19,15 @@ const native = {
     listen<DownloadUpdate>("download", (e) => handler(e.payload)),
   onEngine: (handler: (progress: EngineProgress) => void) =>
     listen<EngineProgress>("engine", (e) => handler(e.payload)),
-  defaultDir: () => downloadDir(),
+  getSettings: () => invoke<LoadedSettings>("get_settings"),
+  saveSettings: (settings: Settings) => invoke<void>("save_settings", { settings }),
+  onSettings: (handler: (settings: Settings) => void) => listen<Settings>("settings", (e) => handler(e.payload)),
+  sessionDownloads: () => invoke<SessionDownload[]>("session_downloads"),
+  onAdded: (handler: (added: SessionDownload) => void) => listen<SessionDownload>("added", (e) => handler(e.payload)),
+  checkAppUpdate: () => invoke<AppUpdate | null>("check_app_update"),
+  installAppUpdate: (version: string) => invoke<void>("install_app_update", { version }),
+  onAppUpdate: (handler: (percent: number) => void) => listen<number>("app-update", (e) => handler(e.payload)),
+  copy: (text: string) => writeText(text),
   pickDir: (current: string) => open({ directory: true, defaultPath: current || undefined }),
   readClipboard: () => readText(),
   minimize: () => getCurrentWindow().minimize(),

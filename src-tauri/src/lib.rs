@@ -1,17 +1,21 @@
+mod agent;
 mod download;
 mod engine;
 mod info;
+mod settings;
 mod tether;
+mod updater;
+
+pub use agent::bridge;
 
 use std::{collections::HashMap, path::{Path, PathBuf}, sync::{Arc, Mutex}};
 use tauri::Manager;
 use tauri_plugin_opener::OpenerExt;
-use tokio::{process::Command, sync::{Mutex as AsyncMutex, RwLock, Semaphore}};
+use tokio::{process::Command, sync::{Mutex as AsyncMutex, RwLock}};
 
 /// How yt-dlp ranks streams of equal resolution. H.264 + AAC wins because it plays
 /// everywhere. Lookups and downloads must share this so quoted sizes are honest.
 const STREAM_ORDER: &str = "fps,vcodec:h264,acodec:m4a";
-const MAX_PARALLEL_DOWNLOADS: usize = 3;
 
 pub struct App {
     /// Where yt-dlp, FFmpeg and Deno live.
@@ -19,7 +23,11 @@ pub struct App {
     /// Unfinished downloads, one folder per job.
     partial: PathBuf,
     jobs: Mutex<HashMap<String, Arc<download::Job>>>,
-    slots: Semaphore,
+    /// Everything downloaded since the app started, newest last.
+    history: Mutex<Vec<download::Entry>>,
+    slots: download::Slots,
+    settings: Mutex<settings::Settings>,
+    settings_file: PathBuf,
     installing: AsyncMutex<()>,
     /// Read-held while yt-dlp runs, write-held while it replaces itself.
     engine_use: RwLock<()>,
@@ -35,6 +43,10 @@ fn command(program: &Path) -> Command {
 }
 
 impl App {
+    fn settings(&self) -> settings::Settings {
+        self.settings.lock().unwrap().clone()
+    }
+
     fn ytdlp(&self) -> Command {
         let mut runtime = std::ffi::OsString::from("deno:");
         runtime.push(self.bin.join("deno.exe"));
@@ -113,14 +125,27 @@ pub fn run() {
             let partial = data.join("partial");
             // Jobs don't survive a restart, so neither should their leftovers.
             let _ = std::fs::remove_dir_all(&partial);
+            let settings_file = data.join("settings.json");
+            let downloads = app.path().download_dir().unwrap_or_default();
             app.manage(App {
+                settings: Mutex::new(settings::Settings::load(&settings_file, downloads)),
+                settings_file,
+                history: Mutex::default(),
                 bin: data.join("bin"),
                 partial,
                 jobs: Mutex::default(),
-                slots: Semaphore::new(MAX_PARALLEL_DOWNLOADS),
+                slots: download::Slots::default(),
                 installing: AsyncMutex::default(),
                 engine_use: RwLock::default(),
             });
+            updater::clean_up();
+            tauri::async_runtime::spawn(agent::serve(app.handle().clone()));
+            // Opened for an agent: stay out of the way.
+            if std::env::args().any(|a| a == "--background") {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.minimize();
+                }
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -131,6 +156,11 @@ pub fn run() {
             download::start_download,
             download::cancel_download,
             download::discard_partial,
+            download::session_downloads,
+            settings::get_settings,
+            settings::save_settings,
+            updater::check_app_update,
+            updater::install_app_update,
             open_file,
             show_in_folder,
         ])

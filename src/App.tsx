@@ -2,15 +2,19 @@ import { ArrowRight, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend";
+import { finishBoot } from "./boot";
 import { Face, type Mood } from "./Bmo";
 import { Controls } from "./Controls";
 import { DownloadRow, isActive } from "./DownloadRow";
 import { errorText, parseLink } from "./format";
-import { defaultPreferences, InfoCard, resolveOutput, type Preferences } from "./InfoCard";
+import { choiceOf, outputLabel, outputOf, type Choice } from "./formats";
+import { InfoCard, resolveOutput } from "./InfoCard";
+import { QuickBar } from "./QuickBar";
+import { SettingsPage } from "./SettingsPage";
 import { Setup } from "./Setup";
 import { useStable } from "./smooth";
-import { TitleBar } from "./TitleBar";
-import type { DownloadRequest, Item, MediaInfo } from "./types";
+import { TitleBar, type Tab } from "./TitleBar";
+import type { AppUpdate, DownloadRequest, DownloadUpdate, Item, LoadedSettings, MediaInfo, SessionDownload, Settings } from "./types";
 
 type Lookup =
   | { state: "idle" }
@@ -28,13 +32,43 @@ function stored<T>(key: string, fallback: T): T {
   }
 }
 
+/** Before 0.2 the window kept these itself. Carry them over once. */
+function legacySettings(): Partial<Settings> {
+  const old = stored<{ kind?: Settings["kind"]; res?: number; audio?: Settings["audio"]; dir?: string }>("prefs", {});
+  return {
+    ...(old.kind && { kind: old.kind }),
+    ...(old.res && { res: old.res > 9999 ? null : old.res }),
+    ...(old.audio && { audio: old.audio }),
+    ...(old.dir && { dir: old.dir }),
+  };
+}
+
+/** The title and picture may arrive later than the download itself, but never disappear. */
+const merge = (item: Item, update: DownloadUpdate): Item => ({
+  ...item,
+  ...update,
+  title: update.title ?? item.title,
+  thumbnail: update.thumbnail ?? item.thumbnail,
+});
+
+const add = (items: Item[], { request, update }: SessionDownload): Item[] =>
+  items.some((i) => i.id === request.id)
+    ? items.map((i) => (i.id === request.id ? merge(i, update) : i))
+    : [{ ...update, request, label: request.label }, ...items];
+
 const fresh = { state: "queued", percent: 0, speed: null, eta: null, item: null, items: null, path: null, size: null, skipped: 0, error: null } as const;
 
 export function App() {
   const [ready, setReady] = useState<boolean | null>(null);
   const [link, setLink] = useState("");
   const [lookup, setLookup] = useState<Lookup>({ state: "idle" });
-  const [prefs, setPrefs] = useState<Preferences>(() => ({ ...defaultPreferences, ...stored("prefs", {}) }));
+  const [loaded, setLoaded] = useState<LoadedSettings | null>(null);
+  const settings = loaded?.settings ?? null;
+  // What the home screen is set to. It follows the defaults until changed there.
+  const [now, setNow] = useState<Choice | null>(null);
+  const [tab, setTab] = useState<Tab>("home");
+  const [newer, setNewer] = useState<AppUpdate | null>(null);
+  const [offer, setOffer] = useState<{ percent: number | null } | null>(null);
   // Anything still running when the app last closed was stopped with it.
   const [items, setItems] = useState<Item[]>(() =>
     stored<Item[]>("items", []).map((i) => (isActive(i) ? { ...i, state: "cancelled" as const } : i)),
@@ -50,7 +84,6 @@ export function App() {
 
   const report = useCallback((e: unknown) => setToast(errorText(e)), []);
 
-  useEffect(() => localStorage.setItem("prefs", JSON.stringify(prefs)), [prefs]);
   // Progress ticks many times a second; only write history when a state changes.
   const signature = items.map((i) => i.id + i.state).join();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,12 +103,21 @@ export function App() {
 
   useEffect(() => {
     backend.engineReady().then(setReady, () => setReady(false));
-    backend.defaultDir().then((dir) => setPrefs((p) => (p.dir ? p : { ...p, dir })), report);
+    backend.getSettings().then((found) => {
+      const settings = found.saved ? found.settings : { ...found.settings, ...legacySettings() };
+      setLoaded({ ...found, settings });
+      if (!found.saved) backend.saveSettings(settings).catch(report);
+    }, report);
+    // Agents can start downloads before this window has finished opening.
+    backend.sessionDownloads().then((all) => setItems((items) => all.reduce(add, items)), () => {});
     const stops = [
       backend.onDownload((u) => {
-        setItems((all) => all.map((i) => (i.id === u.id ? { ...i, ...u } : i)));
+        setItems((all) => all.map((i) => (i.id === u.id ? merge(i, u) : i)));
         if (u.state === "done") setCheering(true);
       }),
+      backend.onAdded((added) => setItems((all) => add(all, added))),
+      backend.onSettings((settings) => setLoaded((l) => l && { ...l, settings })),
+      backend.onAppUpdate((percent) => setOffer((o) => o && { percent })),
       backend.onClose(() => {
         if (activeRef.current) setConfirmQuit(true);
         return activeRef.current > 0;
@@ -84,10 +126,42 @@ export function App() {
     return () => stops.forEach((stop) => void stop.then((off) => off()));
   }, [report]);
 
+  // New defaults replace whatever the home screen was set to.
+  const defaults = settings && JSON.stringify(choiceOf(settings));
+  useEffect(() => {
+    if (defaults) setNow(JSON.parse(defaults));
+  }, [defaults]);
+
+  const started = ready !== null && now !== null;
+  const bootAnimation = settings?.boot_animation ?? true;
+  useEffect(() => {
+    if (started) finishBoot(bootAnimation);
+  }, [started, bootAnimation]);
+
+  const checkOnStart = started && settings?.check_updates;
+  useEffect(() => {
+    if (checkOnStart) backend.checkAppUpdate().then(setNewer, () => {});
+  }, [checkOnStart]);
+
+  const changeSettings = useStable((patch: Partial<Settings>) => {
+    if (!loaded) return;
+    const settings = { ...loaded.settings, ...patch };
+    setLoaded({ ...loaded, settings });
+    backend.saveSettings(settings).catch(report);
+  });
+
   // Quietly keep yt-dlp current; a failed background check isn't worth a message.
   useEffect(() => {
     if (ready) backend.updateEngine(false).catch(() => {});
   }, [ready]);
+
+  const quick = useRef(false);
+  quick.current = now?.quick ?? false;
+  const quickStart = useStable((url: string) => {
+    if (!settings || !now) return;
+    const output = outputOf(now);
+    begin({ url, playlist: false, items: null, output, label: outputLabel(output), title: null, thumbnail: null });
+  });
 
   const look = useCallback(async (text: string, playlist?: boolean) => {
     const url = parseLink(text);
@@ -99,6 +173,10 @@ export function App() {
     const inPlaylist = url.searchParams.has("list");
     const single = url.searchParams.has("v") || url.hostname.endsWith("youtu.be");
     const whole = playlist ?? (inPlaylist && !single);
+    if (quick.current && !whole && playlist === undefined) {
+      quickStart(url.href);
+      return;
+    }
     setLookup({ state: "loading" });
     try {
       const info = await backend.fetchInfo(url.href, whole);
@@ -108,7 +186,7 @@ export function App() {
     } catch (e) {
       if (ticket === request.current) setLookup({ state: "error", message: errorText(e) });
     }
-  }, []);
+  }, [quickStart]);
 
   const clear = useCallback(() => {
     request.current++;
@@ -121,6 +199,7 @@ export function App() {
     if (!ready) return;
     const accept = (text: string) => {
       if (!parseLink(text)) return false;
+      setTab("home");
       setLink(text.trim());
       void look(text);
       return true;
@@ -153,6 +232,14 @@ export function App() {
     }
   };
 
+  const begin = (what: Omit<DownloadRequest, "id" | "dir" | "speed_limit">) => {
+    if (!settings || !now) return;
+    const request: DownloadRequest = { ...what, id: crypto.randomUUID(), dir: settings.dir, speed_limit: now.speed_limit };
+    setItems((all) => [{ ...fresh, id: request.id, request, title: what.title, thumbnail: what.thumbnail, label: what.label }, ...all]);
+    clear();
+    void start(request);
+  };
+
   const start = async (request: DownloadRequest) => {
     try {
       await backend.startDownload(request);
@@ -162,13 +249,9 @@ export function App() {
   };
 
   const download = useStable((picked: number[] | null) => {
-    if (lookup.state !== "ready") return;
+    if (lookup.state !== "ready" || !now) return;
     const { url, info } = lookup;
-    const { output, label } = resolveOutput(info, prefs);
-    const request: DownloadRequest = { id: crypto.randomUUID(), url, playlist: info.entries !== null, items: picked, output, dir: prefs.dir };
-    setItems((all) => [{ ...fresh, id: request.id, request, title: info.title, thumbnail: info.thumbnail, label }, ...all]);
-    clear();
-    void start(request);
+    begin({ url, playlist: info.entries !== null, items: picked, ...resolveOutput(info, now), title: info.title, thumbnail: info.thumbnail });
   });
 
   const retry = useStable((item: Item) => {
@@ -179,7 +262,7 @@ export function App() {
   const open = useStable((item: Item) => void backend.openFile(item.path!).catch(report));
   const reveal = useStable((item: Item) => void backend.showInFolder(item.path!).catch(report));
   const removeOne = useStable((item: Item) => remove([item]));
-  const changePrefs = useStable((patch: Partial<Preferences>) => setPrefs((p) => ({ ...p, ...patch })));
+  const changeNow = useStable((patch: Partial<Choice>) => setNow((n) => n && { ...n, ...patch }));
   const changeScope = useStable((whole: boolean) => {
     if (lookup.state === "ready") void look(lookup.url, whole);
   });
@@ -191,14 +274,33 @@ export function App() {
   };
 
   const pickDir = async () => {
-    const dir = await backend.pickDir(prefs.dir).catch(report);
-    if (typeof dir === "string") setPrefs((p) => ({ ...p, dir }));
+    const dir = await backend.pickDir(settings?.dir ?? "").catch(report);
+    if (typeof dir === "string") changeSettings({ dir });
   };
 
   const update = async () => {
+    if (newer) return setOffer({ percent: null });
     setUpdating(true);
-    await backend.updateEngine(true).then(setToast, report);
+    try {
+      const [engine, app] = await Promise.all([backend.updateEngine(true), backend.checkAppUpdate()]);
+      setNewer(app);
+      if (app) setOffer({ percent: null });
+      else setToast(engine.includes("already") ? "BMO and its download engine are up to date." : `BMO is up to date. ${engine}`);
+    } catch (e) {
+      report(e);
+    }
     setUpdating(false);
+  };
+
+  const installUpdate = async () => {
+    setOffer({ percent: 0 });
+    try {
+      // On success BMO restarts, so there's nothing to do afterwards.
+      await backend.installAppUpdate(newer!.version);
+    } catch (e) {
+      setOffer(null);
+      report(e);
+    }
   };
 
   const empty = lookup.state === "idle" && items.length === 0;
@@ -214,12 +316,23 @@ export function App() {
 
   return (
     <>
-      <TitleBar />
+      <TitleBar tab={tab} onTab={ready ? setTab : undefined} />
       <div className="screen">
       <AnimatePresence mode="wait">
         {ready === false && <Setup key="setup" onReady={() => setReady(true)} />}
-        {ready && (
-          <motion.main key="main" layoutScroll className="stage" data-empty={empty || undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+        {ready && loaded && tab === "settings" && (
+          <SettingsPage
+            key="settings"
+            settings={loaded.settings}
+            version={loaded.version}
+            exe={loaded.exe}
+            onChange={changeSettings}
+            onPickDir={pickDir}
+            onCopy={(text) => backend.copy(text).then(() => setToast("Copied."), report)}
+          />
+        )}
+        {ready && settings && now && tab === "home" && (
+          <motion.main key="main" layoutScroll className="stage" data-empty={empty || undefined} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24, transition: { duration: 0.12 } }}>
             <LayoutGroup>
               <motion.div layout="position" className="hero">
                 <div className="greeting">
@@ -251,7 +364,8 @@ export function App() {
                     </>
                   )}
                 </form>
-                {empty && <p className="hint">Videos, Shorts and playlists. Press the red button or Ctrl+V to paste, or drop a link anywhere.</p>}
+                <QuickBar now={now} onChange={changeNow} />
+                {empty && <p className="hint">{now.quick ? "Paste a video link and BMO starts right away." : "Videos, Shorts and playlists."} Press the red button or Ctrl+V to paste, or drop a link anywhere.</p>}
               </motion.div>
 
               <AnimatePresence mode="popLayout" initial={false}>
@@ -273,9 +387,10 @@ export function App() {
                     key={lookup.url + lookup.scope}
                     info={lookup.info}
                     scope={lookup.scope}
-                    prefs={prefs}
+                    prefs={now}
+                    ownFolder={settings.playlist_folder}
                     onScope={changeScope}
-                    onPrefs={changePrefs}
+                    onPrefs={changeNow}
                     onDownload={download}
                   />
                 )}
@@ -309,14 +424,18 @@ export function App() {
         )}
       </AnimatePresence>
       </div>
-      {ready && (
+      {ready && settings && (
         <Controls
-          dir={prefs.dir}
+          dir={settings.dir}
+          updateReady={newer !== null}
           updating={updating}
           onPickDir={pickDir}
-          onOpenDir={() => backend.openFile(prefs.dir).catch(() => setToast("That folder doesn't exist yet. BMO makes it with your first download."))}
+          onOpenDir={() => backend.openFile(settings.dir).catch(() => setToast("That folder doesn't exist yet. BMO makes it with your first download."))}
           onUpdate={update}
-          onPaste={pasteButton}
+          onPaste={() => {
+            setTab("home");
+            void pasteButton();
+          }}
         />
       )}
 
@@ -324,6 +443,18 @@ export function App() {
         {toast && (
           <motion.div key="toast" className="toast" role="status" initial={{ opacity: 0, y: 24, x: "-50%" }} animate={{ opacity: 1, y: 0, x: "-50%" }} exit={{ opacity: 0, y: 24, x: "-50%" }}>
             {toast}
+          </motion.div>
+        )}
+        {offer && newer && (
+          <motion.div key="offer" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="card dialog" role="alertdialog" aria-label="Update BMO" initial={{ scale: 0.94 }} animate={{ scale: 1 }} onKeyDown={(e) => e.key === "Escape" && offer.percent === null && setOffer(null)}>
+              <h2>BMO {newer.version} is here</h2>
+              <p>{offer.percent === null ? "BMO downloads it from GitHub, then restarts." : `Downloading, ${offer.percent}%. BMO restarts by itself.`}</p>
+              <div className="actions">
+                <button className="secondary" disabled={offer.percent !== null} onClick={() => setOffer(null)}>Later</button>
+                <button className="primary" autoFocus disabled={offer.percent !== null} onClick={installUpdate}>Update and restart</button>
+              </div>
+            </motion.div>
           </motion.div>
         )}
         {confirmQuit && (

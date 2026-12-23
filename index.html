@@ -3,10 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="light" />
     <title>BMO</title>
+    <link rel="stylesheet" href="/boot.css" />
   </head>
   <body>
+    <div id="boot" role="status" aria-label="BMO is starting">
+      <div class="tube">
+        <div class="light">
+          <svg viewBox="40 10 120 96" aria-hidden="true">
+            <ellipse cx="62" cy="38" rx="5.5" ry="8.5" /><ellipse cx="138" cy="38" rx="5.5" ry="8.5" />
+            <path pathLength="1" d="M74 66Q100 88 126 66" />
+          </svg>
+          <div class="pips"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

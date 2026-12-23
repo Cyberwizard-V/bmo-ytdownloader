@@ -40,14 +40,18 @@ pub struct MediaInfo {
 
 #[tauri::command]
 pub async fn fetch_info(app: State<'_, App>, url: String, playlist: bool) -> Result<MediaInfo, String> {
-    check_url(&url)?;
+    look_up(&app, &url, playlist).await
+}
+
+pub async fn look_up(app: &App, url: &str, playlist: bool) -> Result<MediaInfo, String> {
+    check_url(url)?;
     let _engine = app.engine_use.read().await;
     let child = app
         .ytdlp()
         .args(["--dump-single-json", "--flat-playlist", "--no-warnings", "--format-sort"])
         .arg(format!("res,{STREAM_ORDER}"))
         .arg(if playlist { "--yes-playlist" } else { "--no-playlist" })
-        .args(["--", &url])
+        .args(["--", url])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true)

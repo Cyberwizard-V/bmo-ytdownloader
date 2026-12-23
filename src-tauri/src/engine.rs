@@ -59,6 +59,10 @@ struct Progress {
 
 #[tauri::command]
 pub fn engine_ready(app: State<'_, App>) -> bool {
+    is_ready(&app)
+}
+
+pub fn is_ready(app: &App) -> bool {
     TOOLS.iter().all(|t| t.installed(&app.bin))
 }
 
@@ -66,18 +70,68 @@ pub fn engine_ready(app: State<'_, App>) -> bool {
 pub async fn install_engine(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
     let _guard = app.installing.try_lock().map_err(|_| "Setup is already running.")?;
     std::fs::create_dir_all(&app.bin).map_err(|e| format!("Couldn't create the app folder: {e}"))?;
-    let client = reqwest::Client::builder()
-        .user_agent("siphon")
-        .connect_timeout(Duration::from_secs(20))
-        .read_timeout(Duration::from_secs(60))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = client()?;
     let [a, b, c] = &TOOLS;
     tokio::try_join!(
         install(&handle, &client, &app.bin, a),
         install(&handle, &client, &app.bin, b),
         install(&handle, &client, &app.bin, c),
     )?;
+    Ok(())
+}
+
+pub fn client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .user_agent("bmo-ytdownloader")
+        .connect_timeout(Duration::from_secs(20))
+        .read_timeout(Duration::from_secs(60))
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+/// Downloads a file and keeps it only if it matches its published SHA-256 checksum.
+pub async fn fetch_verified(
+    client: &reqwest::Client,
+    name: &str,
+    url: &str,
+    sums: &str,
+    target: &Path,
+    report: impl Fn(u64, u64),
+) -> Result<(), String> {
+    let net = |e: reqwest::Error| {
+        format!("Couldn't download {name}. Check your connection and try again. ({})", e.without_url())
+    };
+    let sums = client.get(sums).send().await.and_then(|r| r.error_for_status()).map_err(net)?;
+    let sums = sums.text().await.map_err(net)?;
+    let file_name = url.rsplit('/').next().unwrap_or_default();
+    let expected = find_checksum(&sums, file_name)
+        .ok_or_else(|| format!("No checksum was published for {name}, so it wasn't installed."))?;
+
+    let response = client.get(url).send().await.and_then(|r| r.error_for_status()).map_err(net)?;
+    let total = response.content_length().unwrap_or(0);
+    let disk = |e: std::io::Error| format!("Couldn't save {name}: {e}");
+    let mut file = tokio::fs::File::create(target).await.map_err(disk)?;
+    let mut hasher = Sha256::new();
+    let mut received = 0u64;
+    let mut last = Instant::now();
+    let mut stream = response.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(net)?;
+        hasher.update(&chunk);
+        file.write_all(&chunk).await.map_err(disk)?;
+        received += chunk.len() as u64;
+        if last.elapsed() > Duration::from_millis(80) {
+            report(received, total);
+            last = Instant::now();
+        }
+    }
+    file.flush().await.map_err(disk)?;
+    drop(file);
+
+    if format!("{:x}", hasher.finalize()) != expected {
+        let _ = std::fs::remove_file(target);
+        return Err(format!("The {name} download didn't match its checksum, so it was discarded. Try again."));
+    }
     Ok(())
 }
 
@@ -94,44 +148,13 @@ async fn install(
         report(1, 1, "done");
         return Ok(());
     }
-    let net = |e: reqwest::Error| {
-        format!("Couldn't download {}. Check your connection and try again. ({})", tool.name, e.without_url())
-    };
-
-    let sums = client.get(tool.sums).send().await.and_then(|r| r.error_for_status()).map_err(net)?;
-    let sums = sums.text().await.map_err(net)?;
-    let file_name = tool.url.rsplit('/').next().unwrap_or_default();
-    let expected = find_checksum(&sums, file_name)
-        .ok_or_else(|| format!("No checksum was published for {}, so it wasn't installed.", tool.name))?;
-
-    let response = client.get(tool.url).send().await.and_then(|r| r.error_for_status()).map_err(net)?;
-    let total = response.content_length().unwrap_or(0);
     let temp = bin.join(format!("{}.download", tool.name));
-    let disk = |e: std::io::Error| format!("Couldn't save {}: {e}", tool.name);
-    let mut file = tokio::fs::File::create(&temp).await.map_err(disk)?;
-    let mut hasher = Sha256::new();
-    let mut received = 0u64;
-    let mut last = Instant::now();
-    let mut stream = response.bytes_stream();
-    while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(net)?;
-        hasher.update(&chunk);
-        file.write_all(&chunk).await.map_err(disk)?;
-        received += chunk.len() as u64;
-        if last.elapsed() > Duration::from_millis(80) {
-            report(received, total, "downloading");
-            last = Instant::now();
-        }
-    }
-    file.flush().await.map_err(disk)?;
-    drop(file);
+    fetch_verified(client, tool.name, tool.url, tool.sums, &temp, |received, total| {
+        report(received, total, "downloading")
+    })
+    .await?;
 
-    if format!("{:x}", hasher.finalize()) != expected {
-        let _ = std::fs::remove_file(&temp);
-        return Err(format!("The {} download didn't match its checksum, so it was discarded. Try again.", tool.name));
-    }
-
-    report(received, total, "unpacking");
+    report(1, 1, "unpacking");
     let bin: PathBuf = bin.to_owned();
     tokio::task::spawn_blocking(move || unpack(&temp, &bin, tool))
         .await

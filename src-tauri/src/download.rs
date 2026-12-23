@@ -7,7 +7,7 @@ use serde_json::Value;
 use std::{
     path::{Path, PathBuf},
     process::Stdio,
-    sync::Arc,
+    sync::{atomic::{AtomicU32, Ordering}, Arc, Mutex},
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -21,7 +21,7 @@ pub struct Job {
     cancel: Notify,
 }
 
-#[derive(Clone, Copy, PartialEq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum AudioFormat {
     Mp3,
@@ -30,7 +30,7 @@ pub enum AudioFormat {
     Wav,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Output {
     /// `res` is the shorter side in pixels; none means the best available.
@@ -38,20 +38,53 @@ pub enum Output {
     Audio { format: AudioFormat },
 }
 
-#[derive(Deserialize)]
+impl AudioFormat {
+    fn name(self) -> &'static str {
+        match self {
+            AudioFormat::Mp3 => "mp3",
+            AudioFormat::M4a => "m4a",
+            AudioFormat::Opus => "opus",
+            AudioFormat::Wav => "wav",
+        }
+    }
+}
+
+impl Output {
+    pub fn label(&self) -> String {
+        match self {
+            Output::Video { res: Some(res) } => format!("{res}p"),
+            Output::Video { res: None } => "Best quality".into(),
+            Output::Audio { format } => format.name().to_uppercase(),
+        }
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Request {
-    id: String,
-    url: String,
-    playlist: bool,
+    pub id: String,
+    pub url: String,
+    pub playlist: bool,
     /// Playlist numbers to download, starting at 1; none means all of them.
-    items: Option<Vec<u32>>,
-    output: Output,
-    dir: PathBuf,
+    pub items: Option<Vec<u32>>,
+    pub output: Output,
+    pub dir: PathBuf,
+    /// Megabytes per second; 0 means unlimited.
+    #[serde(default)]
+    pub speed_limit: u32,
+    /// What to show in lists. Title and picture may only be known once it starts.
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub thumbnail: Option<String>,
 }
 
 #[derive(Clone, Default, PartialEq, Serialize)]
-struct Update {
+pub struct Update {
     id: String,
+    title: Option<String>,
+    thumbnail: Option<String>,
     state: &'static str,
     percent: f64,
     speed: Option<f64>,
@@ -64,8 +97,57 @@ struct Update {
     error: Option<String>,
 }
 
+/// A download of this session, for agents and for a window that opened late.
+#[derive(Clone, Serialize)]
+pub struct Entry {
+    request: Request,
+    update: Update,
+}
+
+const HISTORY: usize = 200;
+
+/// Limits how many downloads run at once. The limit can change at any time.
+#[derive(Default)]
+pub struct Slots {
+    used: Mutex<usize>,
+    changed: Notify,
+}
+
+struct Slot<'a>(&'a Slots);
+
+impl Slots {
+    async fn acquire(&self, limit: impl Fn() -> usize) -> Slot<'_> {
+        loop {
+            let changed = self.changed.notified();
+            tokio::pin!(changed);
+            // Start listening before checking, so a slot freed in between isn't missed.
+            changed.as_mut().enable();
+            {
+                let mut used = self.used.lock().unwrap();
+                if *used < limit() {
+                    *used += 1;
+                    return Slot(self);
+                }
+            }
+            changed.await;
+        }
+    }
+
+    pub fn recheck(&self) {
+        self.changed.notify_waiters();
+    }
+}
+
+impl Drop for Slot<'_> {
+    fn drop(&mut self) {
+        *self.0.used.lock().unwrap() -= 1;
+        self.0.recheck();
+    }
+}
+
 const PROGRESS: &str = "@@P";
 const PROCESSING: &str = "@@X";
+const DETAILS: &str = "@@I";
 const FILE: &str = "@@F";
 
 fn job_dir(app: &App, id: &str) -> Result<PathBuf, String> {
@@ -75,7 +157,18 @@ fn job_dir(app: &App, id: &str) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
-pub fn start_download(handle: AppHandle, app: State<'_, App>, request: Request) -> Result<(), String> {
+pub fn start_download(handle: AppHandle, request: Request) -> Result<(), String> {
+    start(&handle, request)
+}
+
+pub fn new_id() -> String {
+    static NEXT: AtomicU32 = AtomicU32::new(1);
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+    format!("agent-{}-{}", now.as_millis(), NEXT.fetch_add(1, Ordering::Relaxed))
+}
+
+pub fn start(handle: &AppHandle, request: Request) -> Result<(), String> {
+    let app = handle.state::<App>();
     check_url(&request.url)?;
     let work = job_dir(&app, &request.id)?;
     if !request.dir.is_absolute() {
@@ -92,9 +185,25 @@ pub fn start_download(handle: AppHandle, app: State<'_, App>, request: Request) 
         }
         jobs.insert(request.id.clone(), job.clone());
     }
+    let mut update = Update {
+        id: request.id.clone(),
+        state: "queued",
+        title: request.title.clone(),
+        thumbnail: request.thumbnail.clone(),
+        ..Default::default()
+    };
+    let entry = Entry { request: request.clone(), update: update.clone() };
+    {
+        let mut history = app.history.lock().unwrap();
+        history.retain(|e| e.request.id != request.id);
+        let excess = (history.len() + 1).saturating_sub(HISTORY);
+        history.drain(..excess);
+        history.push(entry.clone());
+    }
+    let _ = handle.emit("added", entry);
+    let handle = handle.clone();
     tauri::async_runtime::spawn(async move {
         let app = handle.state::<App>();
-        let mut update = Update { id: request.id.clone(), state: "queued", ..Default::default() };
         emit(&handle, &update);
 
         let result = run(&handle, &app, &request, &job, &work, &mut update).await;
@@ -121,9 +230,48 @@ pub fn start_download(handle: AppHandle, app: State<'_, App>, request: Request) 
 
 #[tauri::command]
 pub fn cancel_download(app: State<'_, App>, id: String) {
-    if let Some(job) = app.jobs.lock().unwrap().get(&id) {
+    cancel(&app, &id);
+}
+
+/// Returns whether there was anything to cancel.
+pub fn cancel(app: &App, id: &str) -> bool {
+    let jobs = app.jobs.lock().unwrap();
+    let job = jobs.get(id);
+    if let Some(job) = job {
         job.cancel.notify_one();
     }
+    job.is_some()
+}
+
+#[tauri::command]
+pub fn session_downloads(app: State<'_, App>) -> Vec<Entry> {
+    app.history.lock().unwrap().clone()
+}
+
+/// The parts of each download that matter to an agent.
+pub fn summaries(app: &App, ids: Option<&[String]>) -> Vec<Value> {
+    let history = app.history.lock().unwrap();
+    history
+        .iter()
+        .filter(|e| ids.is_none_or(|ids| ids.contains(&e.request.id)))
+        .map(|Entry { request, update }| {
+            serde_json::json!({
+                "id": request.id,
+                "title": update.title,
+                "url": request.url,
+                "format": request.label,
+                "state": update.state,
+                "active": !matches!(update.state, "done" | "cancelled" | "error"),
+                "percent": update.percent.floor(),
+                "eta_seconds": update.eta,
+                "folder": request.dir,
+                "path": update.path,
+                "size": update.size,
+                "error": update.error,
+                "skipped": update.skipped,
+            })
+        })
+        .collect()
 }
 
 /// Drops the resumable leftovers of a cancelled or failed download.
@@ -146,6 +294,11 @@ fn kill_tree(pid: u32) -> std::process::Command {
 }
 
 fn emit(handle: &AppHandle, update: &Update) {
+    if let Some(entry) =
+        handle.state::<App>().history.lock().unwrap().iter_mut().rev().find(|e| e.request.id == update.id)
+    {
+        entry.update = update.clone();
+    }
     let _ = handle.emit("download", update);
 }
 
@@ -159,7 +312,7 @@ async fn run(
     update: &mut Update,
 ) -> Result<bool, String> {
     let _slot = tokio::select! {
-        slot = app.slots.acquire() => slot.map_err(|e| e.to_string())?,
+        slot = app.slots.acquire(|| app.settings().parallel) => slot,
         _ = job.cancel.notified() => return Ok(false),
     };
     let _engine = app.engine_use.read().await;
@@ -169,7 +322,12 @@ async fn run(
     tokio::fs::create_dir_all(work).await.map_err(|e| format!("Couldn't create a working folder: {e}"))?;
     let archive = work.join("archive.txt");
     let mut command = app.ytdlp();
-    command.args(arguments(&request.output, request.playlist)).arg("--paths").arg(work);
+    let folder = request.playlist && app.settings().playlist_folder;
+    command.args(arguments(&request.output, request.playlist, folder)).arg("--paths").arg(work);
+    if request.speed_limit > 0 {
+        // The limit applies to each connection, so use just one to keep it exact.
+        command.args(["--limit-rate", &format!("{}M", request.speed_limit), "--concurrent-fragments", "1"]);
+    }
     if request.playlist {
         command.arg("--download-archive").arg(&archive);
         if let Some(items) = &request.items {
@@ -206,7 +364,17 @@ async fn run(
         };
         let Some(line) = line else { break };
 
-        if let Some(json) = line.strip_prefix(PROGRESS) {
+        if let Some(json) = line.strip_prefix(DETAILS) {
+            let Ok(json) = serde_json::from_str::<Value>(json) else { continue };
+            let text = |key: &str| json[key].as_str().map(str::to_owned);
+            if update.title.is_none() {
+                update.title = if request.playlist { text("playlist_title") } else { None }.or_else(|| text("title"));
+            }
+            if update.thumbnail.is_none() {
+                update.thumbnail = text("thumbnail");
+            }
+            emit(handle, update);
+        } else if let Some(json) = line.strip_prefix(PROGRESS) {
             let Ok(json) = serde_json::from_str(json) else { continue };
             apply_progress(update, &json, &request.output);
             if last.elapsed() > Duration::from_millis(100) {
@@ -278,7 +446,7 @@ fn ranges(items: &[u32]) -> String {
         .join(",")
 }
 
-fn arguments(output: &Output, playlist: bool) -> Vec<String> {
+fn arguments(output: &Output, playlist: bool, folder: bool) -> Vec<String> {
     let mut args: Vec<String> = [
         "--newline",
         "--progress",
@@ -295,6 +463,8 @@ fn arguments(output: &Output, playlist: bool) -> Vec<String> {
         "postprocess:@@X",
         "--print",
         "after_move:@@F%(filepath)j",
+        "--print",
+        "before_dl:@@I%(.{title,thumbnail,playlist_title})j",
     ]
     .map(String::from)
     .into();
@@ -302,7 +472,8 @@ fn arguments(output: &Output, playlist: bool) -> Vec<String> {
     let mut add = |items: &[&str]| args.extend(items.iter().map(|s| s.to_string()));
     if playlist {
         add(&["--yes-playlist", "--ignore-errors", "--output"]);
-        add(&["%(playlist_title,playlist_id)s/%(playlist_index)03d - %(title).140B.%(ext)s"]);
+        let name = "%(playlist_index)03d - %(title).140B.%(ext)s";
+        add(&[&if folder { format!("%(playlist_title,playlist_id)s/{name}") } else { name.into() }]);
     } else {
         add(&["--no-playlist", "--output", "%(title).150B.%(ext)s"]);
     }
@@ -313,13 +484,7 @@ fn arguments(output: &Output, playlist: bool) -> Vec<String> {
             add(&["--format", "bv*+ba/b", "--format-sort", &sort, "--merge-output-format", "mp4", "--remux-video", "mp4"]);
         }
         Output::Audio { format } => {
-            let name = match format {
-                AudioFormat::Mp3 => "mp3",
-                AudioFormat::M4a => "m4a",
-                AudioFormat::Opus => "opus",
-                AudioFormat::Wav => "wav",
-            };
-            add(&["--format", "ba/b", "--extract-audio", "--audio-format", name, "--audio-quality", "0"]);
+            add(&["--format", "ba/b", "--extract-audio", "--audio-format", format.name(), "--audio-quality", "0"]);
             if *format == AudioFormat::M4a {
                 add(&["--format-sort", "acodec:m4a"]);
             }
@@ -414,6 +579,23 @@ mod tests {
         let json = json!({"p": {"downloaded_bytes": 50, "total_bytes": 100}, "i": {"playlist_autonumber": 2, "n_entries": 4}});
         apply_progress(&mut update, &json, &Output::Audio { format: AudioFormat::Mp3 });
         assert_eq!((update.percent, update.item, update.items), (37.5, Some(2), Some(4)));
+    }
+
+    #[tokio::test]
+    async fn waiting_downloads_start_when_the_limit_rises() {
+        let (slots, limit) = (Slots::default(), std::cell::Cell::new(1));
+        let first = slots.acquire(|| limit.get()).await;
+        let wait = Duration::from_millis(30);
+        assert!(tokio::time::timeout(wait, slots.acquire(|| limit.get())).await.is_err());
+        let raise = async {
+            tokio::time::sleep(wait).await;
+            limit.set(2);
+            slots.recheck();
+        };
+        let (second, ()) = tokio::join!(tokio::time::timeout(wait * 20, slots.acquire(|| limit.get())), raise);
+        assert!(second.is_ok());
+        drop((first, second));
+        assert_eq!(*slots.used.lock().unwrap(), 0);
     }
 
     #[test]

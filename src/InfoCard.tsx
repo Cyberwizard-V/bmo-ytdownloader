@@ -2,69 +2,40 @@ import { ListVideo } from "lucide-react";
 import { motion } from "motion/react";
 import { memo, useState, type Ref } from "react";
 import { formatDuration, formatSize } from "./format";
+import { AUDIO, outputLabel, outputOf, QUALITIES, type Choice as Now } from "./formats";
+import { Choice } from "./inputs";
 import { availableItems, PlaylistPicker } from "./PlaylistPicker";
 import { SmoothHeight, Thumb } from "./smooth";
-import type { AudioFormat, MediaInfo, Output, Quality } from "./types";
+import type { MediaInfo, Output, Quality } from "./types";
 
-export interface Preferences {
-  kind: "video" | "audio";
-  res: number;
-  audio: AudioFormat;
-  dir: string;
-}
+const COMMON: Quality[] = QUALITIES.filter((q) => q.res !== 2160 && q.res !== 1440).map((q) => ({ res: q.res ?? Infinity, label: q.label, fps: 0, size: null }));
 
-const BEST = 99999;
-const COMMON: Quality[] = [
-  { res: BEST, label: "Best", fps: 0, size: null },
-  { res: 1080, label: "1080p", fps: 0, size: null },
-  { res: 720, label: "720p", fps: 0, size: null },
-  { res: 480, label: "480p", fps: 0, size: null },
-];
-const AUDIO: { id: AudioFormat; label: string; note: string }[] = [
-  { id: "mp3", label: "MP3", note: "Plays anywhere" },
-  { id: "m4a", label: "M4A", note: "Apple devices" },
-  { id: "opus", label: "Opus", note: "Original sound" },
-  { id: "wav", label: "WAV", note: "For editing" },
-];
-
-export const defaultPreferences: Preferences = { kind: "video", res: 1080, audio: "mp3", dir: "" };
-
-function pick(info: MediaInfo, preferred: number) {
+function pick(info: MediaInfo, preferred: number | null) {
   const options = info.qualities.length ? info.qualities.slice(0, 8) : COMMON;
-  return { options, chosen: options.find((q) => q.res <= preferred) ?? options[options.length - 1] };
+  return { options, chosen: options.find((q) => q.res <= (preferred ?? Infinity)) ?? options[options.length - 1] };
 }
 
 /** What to ask the backend for, and how to describe it in the list. */
-export function resolveOutput(info: MediaInfo, prefs: Preferences): { output: Output; label: string } {
-  if (prefs.kind === "audio") {
-    return { output: { kind: "audio", format: prefs.audio }, label: AUDIO.find((a) => a.id === prefs.audio)!.label };
+export function resolveOutput(info: MediaInfo, now: Now): { output: Output; label: string } {
+  if (now.kind === "audio") {
+    const output = outputOf(now);
+    return { output, label: outputLabel(output) };
   }
-  const { chosen } = pick(info, prefs.res);
-  return {
-    output: { kind: "video", res: chosen.res === BEST ? null : chosen.res },
-    label: chosen.res === BEST ? "Best quality" : chosen.label,
-  };
-}
-
-function Choice(props: { group: string; selected: boolean; label: string; note?: string; onSelect: () => void }) {
-  return (
-    <label className="choice" data-selected={props.selected || undefined}>
-      <input type="radio" name={props.group} checked={props.selected} onChange={props.onSelect} />
-      {props.selected && <motion.span layoutId={`${props.group}-mark`} className="mark" />}
-      <span className="choice-label">{props.label}</span>
-      {props.note && <span className="choice-note">{props.note}</span>}
-    </label>
-  );
+  const { chosen } = pick(info, now.res);
+  const output: Output = { kind: "video", res: chosen.res === Infinity ? null : chosen.res };
+  return { output, label: output.res === null ? "Best quality" : chosen.label };
 }
 
 /** Memoized: a long playlist must not redraw every time a download makes progress. */
 export const InfoCard = memo(function InfoCard(props: {
   ref?: Ref<HTMLElement>;
   info: MediaInfo;
-  prefs: Preferences;
+  prefs: Now;
+  /** Whether playlists get a folder of their own. */
+  ownFolder: boolean;
   scope: "video" | "playlist" | null;
   onScope: (playlist: boolean) => void;
-  onPrefs: (patch: Partial<Preferences>) => void;
+  onPrefs: (patch: Partial<Now>) => void;
   /** Receives the picked playlist numbers, or null for everything. */
   onDownload: (items: number[] | null) => void;
 }) {
@@ -130,7 +101,7 @@ export const InfoCard = memo(function InfoCard(props: {
                     label={q.fps > 30 ? `${q.label} ${q.fps}` : q.label}
                     note={q.size ? formatSize(q.size) : undefined}
                     selected={q === chosen}
-                    onSelect={() => onPrefs({ res: q.res })}
+                    onSelect={() => onPrefs({ res: q.res === Infinity ? null : q.res })}
                   />
                 ))
               : AUDIO.map((a) => (
@@ -147,11 +118,11 @@ export const InfoCard = memo(function InfoCard(props: {
           </SmoothHeight>
           {info.entries && <PlaylistPicker entries={info.entries} selected={selected} onChange={setSelected} />}
           <div className="actions">
-            <p>{info.entries && "Saved together in a folder named after the playlist."}</p>
+            <p>{info.entries && props.ownFolder && "Saved together in a folder named after the playlist."}</p>
             <button
               className="primary"
               onClick={() => props.onDownload(info.entries && picked < available.length ? [...selected].sort((a, b) => a - b) : null)}
-              disabled={!prefs.dir || (info.entries !== null && picked === 0)}
+              disabled={info.entries !== null && picked === 0}
             >
               {info.entries ? `Download ${picked} ${picked === 1 ? "video" : "videos"}` : "Download"}
             </button>

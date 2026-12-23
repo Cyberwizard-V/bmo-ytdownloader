@@ -23,7 +23,10 @@
 - **Videos** in any quality YouTube offers, up to 4K and beyond, with the file size shown before you download
 - **Audio only** as MP3, M4A, Opus or WAV
 - **Playlists**, where you tick the videos you want
-- **Up to three downloads at once**, which you can cancel and resume
+- **Quick download**: paste a link and it starts right away with your defaults
+- **Several downloads at once**, which you can cancel, resume and give a speed limit
+- **Works with Claude** and other AI agents
+- **Updates itself** from this page's releases
 - **Tidy saving**: only finished files land in your folder, and nothing is ever overwritten
 
 BMO also has feelings: the eyes follow your mouse, and the face changes when BMO is searching, downloading, done or stuck.
@@ -43,7 +46,7 @@ Windows may say it doesn't recognize the app, because BMO isn't code-signed. If 
 | Red circle | Pastes the link from your clipboard. Ctrl+V and dropping a link work too |
 | Cartridge slot | Shows where files are saved. Click it to pick another folder |
 | Blue triangle | Opens that folder |
-| Green circle | Updates the download engine |
+| Green circle | Updates BMO and its download engine. It turns yellow when a new BMO is out |
 | Yellow D-pad | Looks nice |
 
 <table>
@@ -56,6 +59,25 @@ Windows may say it doesn't recognize the app, because BMO isn't code-signed. If 
     <td><img src="docs/downloading.png" alt="A download in progress, its thumbnail filling with yellow liquid"></td>
   </tr>
 </table>
+
+## Settings
+
+The **Settings** tab holds the save folder, your default format and quality, quick download, the speed limit and how many downloads run at once. Home starts from those defaults. What you change on Home lasts until you close BMO, except the folder, which is always remembered.
+
+## Let Claude use BMO
+
+BMO has a built-in [MCP](https://modelcontextprotocol.io) server, so an AI agent can look up links, download to a folder it picks, follow the progress and change your download defaults.
+
+1. In BMO, open **Settings** and turn on **Let agents use BMO**.
+2. Copy the command shown there and run it once in a terminal. For Claude Code it looks like this:
+
+```sh
+claude mcp add --scope user bmo -- "C:\path\to\BMO.exe" mcp
+```
+
+3. Start a new Claude session and ask for something like "Download this video as MP3 to D:\Music".
+
+BMO opens by itself when the agent needs it, and its downloads show up in your window with an **Agent** label. Only programs running under your own Windows account can connect, nothing is opened to the network, and agents can only save to local drives. If you move `BMO.exe`, run the command again with the new path.
 
 ## If something goes wrong
 
@@ -87,8 +109,12 @@ Run the tests with `cargo test --manifest-path src-tauri/Cargo.toml`. If a build
 | `src-tauri/src/engine.rs` | First-run setup and yt-dlp updates |
 | `src-tauri/src/info.rs` | Looking up links |
 | `src-tauri/src/download.rs` | Queue, progress, cancelling and saving |
+| `src-tauri/src/settings.rs` | The settings file |
+| `src-tauri/src/updater.rs` | Updating BMO from GitHub releases |
+| `src-tauri/src/agent.rs` | The MCP server for AI agents |
 | `src-tauri/src/tether.rs` | Makes sure nothing keeps running after BMO closes |
 | `src/Bmo.tsx`, `src/Controls.tsx` | BMO's face and buttons |
+| `public/boot.css`, `src/boot.ts` | The wake-up animation |
 | `src/styles.css` | The look, with BMO's colors at the top |
 | `src/backend.ts` | The only file that talks to Rust |
 

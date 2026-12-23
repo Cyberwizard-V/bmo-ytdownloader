@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 export function Controls(props: {
   dir: string;
   updating: boolean;
+  /** A newer BMO is waiting. */
+  updateReady: boolean;
   onPickDir: () => void;
   onOpenDir: () => void;
   onUpdate: () => void;
@@ -30,9 +32,9 @@ export function Controls(props: {
         <svg viewBox="0 0 48 44" className="shape triangle" aria-hidden><path d="M24 4 45 40H3Z" /></svg>
         <span className="control-label">Open folder</span>
       </button>
-      <button className="control" onClick={props.onUpdate} disabled={props.updating} title="Update the download engine">
-        <span className="shape green" data-busy={props.updating || undefined} />
-        <span className="control-label">{props.updating ? "Updating" : "Update"}</span>
+      <button className="control" onClick={props.onUpdate} disabled={props.updating} title="Update BMO and its download engine">
+        <span className="shape green" data-busy={props.updating || undefined} data-ready={props.updateReady || undefined} />
+        <span className="control-label">{props.updating ? "Updating" : props.updateReady ? "New BMO!" : "Update"}</span>
       </button>
       <button className="control" onClick={props.onPaste}>
         <span className="shape red" />
