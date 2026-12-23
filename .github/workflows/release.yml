@@ -7,48 +7,70 @@ on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: write
-  actions: read
+# Actions are pinned to exact commits, because a tag can be moved to other code.
+permissions: {}
 
 jobs:
-  windows:
+  # Runs code from many packages, so it may only read this repository.
+  build:
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.unsigned.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-          cache: npm
       - run: npm ci
       - name: Check the tag matches the app version
         shell: bash
         run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./src-tauri/tauri.conf.json').version")"
-      - run: cargo test --lib --manifest-path src-tauri/Cargo.toml
-      - run: npx tauri build
+      - run: cargo test --locked --lib --manifest-path src-tauri/Cargo.toml
+      - run: npx tauri build -- --locked
       - name: Collect
         shell: bash
         run: |
           mkdir out
           cp src-tauri/target/release/BMO.exe "out/BMO-portable.exe"
           cp src-tauri/target/release/bundle/nsis/*-setup.exe "out/BMO-setup.exe"
-      - name: Hand over for signing
+      - name: Hand over
         id: unsigned
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: unsigned
           path: out/*.exe
+          if-no-files-found: error
+
+  # May publish, so it runs nothing that was built or installed above.
+  publish:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: unsigned
+          path: out
       - name: Sign
         if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: signpath/github-action-submit-signing-request@v3
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           project-slug: bmo-ytdownloader
           signing-policy-slug: release-signing
-          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          github-artifact-id: ${{ needs.build.outputs.artifact }}
           # Someone has to approve each release by hand, so leave time for that.
           wait-for-completion-timeout-in-seconds: 3600
           output-artifact-directory: signed
@@ -66,6 +88,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           (cd out && sha256sum *.exe > SHA256SUMS.txt && cat SHA256SUMS.txt)
           gh release create "$GITHUB_REF_NAME" out/* --verify-tag \

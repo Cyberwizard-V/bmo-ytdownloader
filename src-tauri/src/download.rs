@@ -286,7 +286,7 @@ pub async fn discard_partial(app: State<'_, App>, id: String) -> Result<(), Stri
 
 /// yt-dlp.exe runs its real work in child processes, so the whole tree has to go.
 fn kill_tree(pid: u32) -> std::process::Command {
-    let mut command = std::process::Command::new("taskkill");
+    let mut command = std::process::Command::new(crate::system_tool("taskkill.exe"));
     command.args(["/F", "/T", "/PID", &pid.to_string()]).stdout(Stdio::null()).stderr(Stdio::null());
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);

@@ -173,8 +173,9 @@ fn unpack(temp: &Path, bin: &Path, tool: &Tool) -> Result<(), String> {
     for wanted in tool.files {
         let entry = zip
             .file_names()
+            .filter_map(Result::ok)
             .find(|n| n.rsplit('/').next() == Some(*wanted))
-            .map(str::to_owned)
+            .map(|n| n.into_owned())
             .ok_or_else(|| format!("{wanted} is missing from the archive"))?;
         let mut source = zip.by_name(&entry).map_err(|e| e.to_string())?;
         // Write under a temporary name so a crash can't leave a half-written tool behind.
@@ -241,7 +242,26 @@ pub async fn update_engine(app: State<'_, App>, force: bool) -> Result<String, S
 
 #[cfg(test)]
 mod tests {
-    use super::find_checksum;
+    use super::*;
+
+    #[test]
+    fn unpacks_only_the_wanted_files() {
+        use std::io::Write;
+        let bin = std::env::temp_dir().join(format!("bmo-unpack-{}", std::process::id()));
+        std::fs::create_dir_all(&bin).unwrap();
+        let temp = bin.join("ffmpeg.download");
+        let mut zip = zip::ZipWriter::new(File::create(&temp).unwrap());
+        for name in ["build/bin/ffmpeg.exe", "build/bin/ffprobe.exe", "../evil.exe"] {
+            zip.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            zip.write_all(name.repeat(50).as_bytes()).unwrap();
+        }
+        zip.finish().unwrap();
+        unpack(&temp, &bin, &TOOLS[1]).unwrap();
+        assert_eq!(std::fs::read_to_string(bin.join("ffmpeg.exe")).unwrap(), "build/bin/ffmpeg.exe".repeat(50));
+        assert_eq!(std::fs::read_dir(&bin).unwrap().count(), 2);
+        assert!(!bin.with_file_name("evil.exe").exists());
+        std::fs::remove_dir_all(bin).unwrap();
+    }
 
     #[test]
     fn reads_both_checksum_formats() {

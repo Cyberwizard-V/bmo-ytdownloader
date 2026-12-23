@@ -3,7 +3,8 @@
 //! An agent starts `BMO.exe mcp`, which speaks MCP over standard input and output.
 //! That process is only a bridge: each tool call goes to the BMO window over a named
 //! pipe, so agents share its queue and settings and you see everything they do.
-//! Windows only lets your own account write to the pipe, and it isn't on the network.
+//! Windows only lets your own account and administrators write to the pipe, and it
+//! isn't on the network.
 
 use crate::{
     download::{self, AudioFormat, Output, Request},
@@ -16,12 +17,14 @@ use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Arc, time::Duration};
 use tauri::{AppHandle, Manager};
 use tokio::{
-    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
+    io::{AsyncBufRead, AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::windows::named_pipe::{ClientOptions, NamedPipeClient, NamedPipeServer, ServerOptions},
     time::Instant,
 };
 
 const MAX_MESSAGE: u64 = 1024 * 1024;
+/// The bridge sends its request right away. Anything slower is just holding the line.
+const PATIENCE: Duration = Duration::from_secs(10);
 const PROTOCOLS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 fn pipe_name() -> String {
@@ -47,10 +50,7 @@ pub async fn serve(handle: AppHandle) {
 
 async fn answer(handle: AppHandle, pipe: NamedPipeServer) {
     let mut pipe = BufReader::new(pipe);
-    let mut line = String::new();
-    if (&mut pipe).take(MAX_MESSAGE).read_line(&mut line).await.is_err() {
-        return;
-    }
+    let Some(line) = request(&mut pipe, PATIENCE).await else { return };
     let result = match serde_json::from_str::<Value>(&line) {
         Ok(call) => call_tool(&handle, call["name"].as_str().unwrap_or_default(), call["arguments"].clone()).await,
         Err(_) => Err("Unreadable request.".into()),
@@ -62,7 +62,14 @@ async fn answer(handle: AppHandle, pipe: NamedPipeServer) {
     let _ = pipe.write_all(format!("{reply}\n").as_bytes()).await;
     let _ = pipe.flush().await;
     // Closing right away could discard the reply; wait for the other side to hang up.
-    let _ = tokio::time::timeout(Duration::from_secs(5), pipe.read_line(&mut line)).await;
+    let _ = tokio::time::timeout(Duration::from_secs(5), pipe.read_line(&mut String::new())).await;
+}
+
+/// Reads the one line a caller sends, or gives up on it.
+async fn request(pipe: impl AsyncBufRead + Unpin, patience: Duration) -> Option<String> {
+    let mut line = String::new();
+    let read = tokio::time::timeout(patience, pipe.take(MAX_MESSAGE).read_line(&mut line)).await;
+    matches!(read, Ok(Ok(length)) if length > 0).then_some(line)
 }
 
 #[derive(Deserialize)]
@@ -382,7 +389,7 @@ async fn connect() -> Result<NamedPipeClient, String> {
 fn launch() -> std::io::Result<()> {
     use std::os::windows::process::CommandExt;
     let exe = std::env::current_exe()?;
-    std::process::Command::new("cmd")
+    std::process::Command::new(crate::system_tool("cmd.exe"))
         .raw_arg(format!("/d /c start \"\" \"{}\" --background", exe.display()))
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
@@ -445,6 +452,20 @@ mod tests {
         for bad in ["Videos", "\\\\server\\share", "\\\\?\\UNC\\server\\x", "D:Videos", ""] {
             assert!(local_folder(bad.into()).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn gives_up_on_silent_callers() {
+        tauri::async_runtime::block_on(async {
+            let patience = Duration::from_millis(200);
+            let (mut caller, pipe) = tokio::io::duplex(64);
+            caller.write_all(b"{\"no\": \"newline yet\"").await.unwrap();
+            assert_eq!(request(BufReader::new(pipe), patience).await, None);
+
+            let (mut caller, pipe) = tokio::io::duplex(64);
+            caller.write_all(b"{}\n").await.unwrap();
+            assert_eq!(request(BufReader::new(pipe), patience).await.as_deref(), Some("{}\n"));
+        });
     }
 
     #[test]

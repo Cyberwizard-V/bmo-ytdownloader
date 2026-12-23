@@ -102,7 +102,7 @@ claude mcp add --scope user bmo -- "C:\path\to\BMO.exe" mcp
 
 3. Start a new Claude session and ask for something like "Download this video as MP3 to D:\Music".
 
-BMO opens by itself when the agent needs it, and its downloads show up in your window with an **Agent** label. Only programs running under your own Windows account can connect, nothing is opened to the network, and agents can only save to local drives. If you move `BMO.exe`, run the command again with the new path.
+BMO opens by itself when the agent needs it, and its downloads show up in your window with an **Agent** label. Only programs running under your own Windows account, or as an administrator, can connect, nothing is opened to the network, and agents can only save to local drives. If you move `BMO.exe`, run the command again with the new path.
 
 ## If something goes wrong
 

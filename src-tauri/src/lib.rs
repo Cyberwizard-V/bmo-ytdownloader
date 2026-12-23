@@ -45,6 +45,21 @@ fn command(program: &Path) -> Command {
     command
 }
 
+/// Windows' own copy of one of its tools. By name alone, a program of the same name
+/// sitting next to BMO, say in the Downloads folder, would run instead.
+fn system_tool(name: &str) -> PathBuf {
+    use std::os::windows::ffi::OsStringExt;
+    let mut buffer = [0u16; 260];
+    let length = unsafe {
+        windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW(buffer.as_mut_ptr(), buffer.len() as u32)
+    } as usize;
+    let folder = match length {
+        1..=260 => PathBuf::from(std::ffi::OsString::from_wide(&buffer[..length])),
+        _ => PathBuf::from(r"C:\Windows\System32"),
+    };
+    folder.join(name)
+}
+
 impl App {
     fn settings(&self) -> settings::Settings {
         self.settings.lock().unwrap().clone()
@@ -203,6 +218,14 @@ mod tests {
         assert_eq!(friendly_error("ERROR: [youtube] x: Private video. Sign in"), "This video is private.");
         assert_eq!(friendly_error("WARNING: a\nERROR: Odd thing; please report this issue on ..."), "Odd thing");
         assert_eq!(friendly_error(""), "Something went wrong. Try again.");
+    }
+
+    #[test]
+    fn finds_windows_own_tools() {
+        for name in ["cmd.exe", "reg.exe", "taskkill.exe"] {
+            let tool = system_tool(name);
+            assert!(tool.is_absolute() && tool.is_file(), "{}", tool.display());
+        }
     }
 
     #[test]

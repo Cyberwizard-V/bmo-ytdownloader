@@ -111,7 +111,7 @@ fn swap(fresh: &Path, exe: &Path) -> std::io::Result<()> {
 fn note_installed_version(exe: &Path, version: &str) {
     if exe.with_file_name("uninstall.exe").is_file() {
         let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\BMO";
-        let mut reg = std::process::Command::new("reg");
+        let mut reg = std::process::Command::new(crate::system_tool("reg.exe"));
         reg.args(["add", key, "/v", "DisplayVersion", "/d", version, "/f"]);
         #[cfg(windows)]
         std::os::windows::process::CommandExt::creation_flags(&mut reg, 0x0800_0000);
