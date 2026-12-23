@@ -1,0 +1,37 @@
+/** The front of BMO's body. Everything except the D-pad does something. */
+export function Controls(props: {
+  dir: string;
+  updating: boolean;
+  onPickDir: () => void;
+  onOpenDir: () => void;
+  onUpdate: () => void;
+  onPaste: () => void;
+}) {
+  return (
+    <footer className="controls">
+      <svg className="dpad" viewBox="0 0 60 60" aria-hidden>
+        <path d="M21 3h18v18h18v18H39v18H21V39H3V21h18Z" />
+      </svg>
+      <button className="slot" onClick={props.onPickDir} title={props.dir}>
+        <span className="cartridge">
+          {/* Cut long paths at the front: the end is the part that matters. */}
+          <bdo dir="rtl"><bdi dir="ltr">{props.dir || "No folder yet"}</bdi></bdo>
+        </span>
+        <span className="control-label">Save to. Click to change</span>
+      </button>
+      <button className="control" onClick={props.onOpenDir} disabled={!props.dir}>
+        <svg viewBox="0 0 48 44" className="shape triangle" aria-hidden><path d="M24 4 45 40H3Z" /></svg>
+        <span className="control-label">Open folder</span>
+      </button>
+      <button className="control" onClick={props.onUpdate} disabled={props.updating} title="Update the download engine">
+        <span className="shape green" data-busy={props.updating || undefined} />
+        <span className="control-label">{props.updating ? "Updating" : "Update"}</span>
+      </button>
+      <button className="control" onClick={props.onPaste}>
+        <span className="shape red" />
+        <span className="control-label">Paste link</span>
+      </button>
+    </footer>
+  );
+}
+

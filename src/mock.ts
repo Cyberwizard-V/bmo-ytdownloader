@@ -1,0 +1,91 @@
+import type { Backend } from "./backend";
+import type { DownloadUpdate, EngineProgress } from "./types";
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const downloads = new Set<(u: DownloadUpdate) => void>();
+const engines = new Set<(p: EngineProgress) => void>();
+const cancelled = new Set<string>();
+const params = new URLSearchParams(location.search);
+
+const cover =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#27506b"/><stop offset=".6" stop-color="#d98d6a"/><stop offset="1" stop-color="#40283a"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><circle cx="430" cy="190" r="46" fill="#ffe0b0"/><path d="M0 270 140 170 260 260 380 200 640 300V360H0Z" fill="#1c2233"/></svg>`,
+  );
+
+const quality = (res: number, fps: number, mb: number) => ({ res, label: `${res}p`, fps, size: mb * 1e6 });
+
+export const mock: Backend = {
+  engineReady: async () => !params.has("setup"),
+  installEngine: async () => {
+    const tools = [["yt-dlp", 24e6], ["ffmpeg", 206e6], ["deno", 44e6]] as const;
+    await Promise.all(
+      tools.map(async ([name, total]) => {
+        for (let received = 0; received < total; received += 4e6) {
+          engines.forEach((h) => h({ name, received, total, phase: "downloading" }));
+          await wait(80);
+        }
+        engines.forEach((h) => h({ name, received: 1, total: 1, phase: "done" }));
+      }),
+    );
+  },
+  updateEngine: async (force) => (force ? "The download engine is already up to date." : ""),
+  fetchInfo: async (url, playlist) => {
+    await wait(900);
+    if (url.includes("private")) throw "This video is private.";
+    return {
+      title: playlist ? "Field recordings, volume two" : "Crossing the high plateau in winter: a 400 km ski traverse",
+      channel: "Northbound",
+      thumbnail: cover,
+      duration: playlist ? null : 1543,
+      live: url.includes("live"),
+      entries: playlist
+        ? Array.from({ length: 14 }, (_, i) => ({
+            title: ["Rain on a tin roof", "Harbour at five in the morning", "Wind through the pass", "Night train"][i % 4],
+            duration: 180 + i * 47, thumbnail: cover, available: i !== 4,
+          }))
+        : null,
+      qualities: playlist
+        ? []
+        : [quality(2160, 60, 2140), quality(1440, 60, 980), quality(1080, 60, 412), quality(720, 60, 231), quality(480, 30, 98), quality(360, 30, 61)],
+      audio_size: playlist ? null : 25e6,
+    };
+  },
+  startDownload: async (request) => {
+    const update: DownloadUpdate = {
+      id: request.id, state: "starting", percent: 0, speed: null, eta: null, item: null,
+      items: null, path: null, size: null, skipped: 0, error: null,
+    };
+    const send = (patch: Partial<DownloadUpdate>) => {
+      Object.assign(update, patch);
+      downloads.forEach((h) => h({ ...update }));
+    };
+    void (async () => {
+      send({});
+      await wait(600);
+      for (let percent = 0; percent <= 100; percent += 1.5) {
+        if (cancelled.delete(request.id)) return send({ state: "cancelled", speed: null, eta: null });
+        send({ state: "downloading", percent, speed: 18.4e6, eta: Math.round((100 - percent) / 10) });
+        await wait(100);
+      }
+      send({ state: "processing", percent: 100, speed: null, eta: null });
+      await wait(900);
+      if (request.url.includes("fail")) return send({ state: "error", error: "Your disk is full." });
+      send({ state: "done", path: `${request.dir}\\video.mp4`, size: 412e6 });
+    })();
+  },
+  cancelDownload: async (id) => void cancelled.add(id),
+  discardPartial: async () => {},
+  openFile: async () => { throw "That file was moved or deleted."; },
+  showInFolder: async () => {},
+  onDownload: async (h) => { downloads.add(h); return () => downloads.delete(h); },
+  onEngine: async (h) => { engines.add(h); return () => engines.delete(h); },
+  defaultDir: async () => "C:\\Users\\you\\Downloads",
+  pickDir: async () => "D:\\Videos",
+  readClipboard: async () => "https://www.youtube.com/watch?v=abc123&list=PL42",
+  minimize: async () => {},
+  toggleMaximize: async () => {},
+  close: async () => {},
+  quit: async () => {},
+  onClose: async () => () => {},
+};

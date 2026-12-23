@@ -1,0 +1,158 @@
+mod download;
+mod engine;
+mod info;
+mod tether;
+
+use std::{collections::HashMap, path::{Path, PathBuf}, sync::{Arc, Mutex}};
+use tauri::Manager;
+use tauri_plugin_opener::OpenerExt;
+use tokio::{process::Command, sync::{Mutex as AsyncMutex, RwLock, Semaphore}};
+
+/// How yt-dlp ranks streams of equal resolution. H.264 + AAC wins because it plays
+/// everywhere. Lookups and downloads must share this so quoted sizes are honest.
+const STREAM_ORDER: &str = "fps,vcodec:h264,acodec:m4a";
+const MAX_PARALLEL_DOWNLOADS: usize = 3;
+
+pub struct App {
+    /// Where yt-dlp, FFmpeg and Deno live.
+    bin: PathBuf,
+    /// Unfinished downloads, one folder per job.
+    partial: PathBuf,
+    jobs: Mutex<HashMap<String, Arc<download::Job>>>,
+    slots: Semaphore,
+    installing: AsyncMutex<()>,
+    /// Read-held while yt-dlp runs, write-held while it replaces itself.
+    engine_use: RwLock<()>,
+}
+
+/// A child process that never flashes a console window.
+fn command(program: &Path) -> Command {
+    let mut command = Command::new(program);
+    command.stdin(std::process::Stdio::null());
+    #[cfg(windows)]
+    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    command
+}
+
+impl App {
+    fn ytdlp(&self) -> Command {
+        let mut runtime = std::ffi::OsString::from("deno:");
+        runtime.push(self.bin.join("deno.exe"));
+        let mut command = command(&self.bin.join("yt-dlp.exe"));
+        command
+            .args(["--ignore-config", "--encoding", "utf-8", "--color", "never", "--socket-timeout", "20"])
+            .arg("--ffmpeg-location")
+            .arg(&self.bin)
+            .arg("--js-runtimes")
+            .arg(runtime);
+        command
+    }
+}
+
+fn check_url(url: &str) -> Result<(), String> {
+    let lower = url.to_ascii_lowercase();
+    let valid = lower.starts_with("https://") || lower.starts_with("http://");
+    if valid && !url.contains(char::is_whitespace) { Ok(()) } else { Err("That doesn't look like a link.".into()) }
+}
+
+/// Turns yt-dlp's technical errors into something a person can act on.
+fn friendly_error(raw: &str) -> String {
+    const KNOWN: [(&str, &str); 11] = [
+        ("private video", "This video is private."),
+        ("confirm your age", "This video is age-restricted and needs a signed-in account."),
+        ("not a bot", "YouTube wants proof that this network isn't a bot. If you use a VPN, turn it off, or try again later."),
+        ("members-only", "This video is for channel members only."),
+        ("join this channel", "This video is for channel members only."),
+        ("not available in your country", "This video isn't available in your country."),
+        ("video unavailable", "This video is unavailable."),
+        ("unsupported url", "There's no video at this link."),
+        ("http error 429", "YouTube is limiting requests. Wait a few minutes and try again."),
+        ("getaddrinfo", "Can't reach the internet. Check your connection and try again."),
+        ("no space left", "Your disk is full."),
+    ];
+    let lower = raw.to_lowercase();
+    if let Some((_, message)) = KNOWN.iter().find(|(needle, _)| lower.contains(needle)) {
+        return (*message).into();
+    }
+    let line = raw.lines().rev().find(|l| l.starts_with("ERROR:")).unwrap_or(raw).trim_start_matches("ERROR:").trim();
+    // yt-dlp appends bug-report instructions that mean nothing in this app.
+    let line = line.split("; please report this issue").next().unwrap_or(line);
+    if line.is_empty() { "Something went wrong. Try again.".into() } else { line.chars().take(240).collect() }
+}
+
+#[tauri::command]
+fn open_file(handle: tauri::AppHandle, path: PathBuf) -> Result<(), String> {
+    if !path.exists() {
+        return Err("That file was moved or deleted.".into());
+    }
+    handle.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn show_in_folder(handle: tauri::AppHandle, path: PathBuf) -> Result<(), String> {
+    if !path.exists() {
+        return Err("That file was moved or deleted.".into());
+    }
+    handle.opener().reveal_item_in_dir(path).map_err(|e| e.to_string())
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        // Must be registered first: a second launch just focuses the running window.
+        .plugin(tauri_plugin_single_instance::init(|handle, _, _| {
+            if let Some(window) = handle.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let data = app.path().app_local_data_dir()?;
+            let partial = data.join("partial");
+            // Jobs don't survive a restart, so neither should their leftovers.
+            let _ = std::fs::remove_dir_all(&partial);
+            app.manage(App {
+                bin: data.join("bin"),
+                partial,
+                jobs: Mutex::default(),
+                slots: Semaphore::new(MAX_PARALLEL_DOWNLOADS),
+                installing: AsyncMutex::default(),
+                engine_use: RwLock::default(),
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            engine::engine_ready,
+            engine::install_engine,
+            engine::update_engine,
+            info::fetch_info,
+            download::start_download,
+            download::cancel_download,
+            download::discard_partial,
+            open_file,
+            show_in_folder,
+        ])
+        .run(tauri::generate_context!())
+        .expect("failed to start BMO");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn explains_errors() {
+        assert_eq!(friendly_error("ERROR: [youtube] x: Private video. Sign in"), "This video is private.");
+        assert_eq!(friendly_error("WARNING: a\nERROR: Odd thing; please report this issue on ..."), "Odd thing");
+        assert_eq!(friendly_error(""), "Something went wrong. Try again.");
+    }
+
+    #[test]
+    fn rejects_non_links() {
+        assert!(check_url("https://youtu.be/abc").is_ok());
+        assert!(check_url("--exec calc").is_err());
+        assert!(check_url("file:///c:/x").is_err());
+    }
+}
