@@ -42,6 +42,11 @@ export interface Settings {
   check_updates: boolean;
   boot_animation: boolean;
   agents: boolean;
+  /** Play something when a download or conversion is done. */
+  sound: boolean;
+  sound_kind: "pop" | "game" | "chime";
+  /** 0 to 100. */
+  volume: number;
 }
 
 export interface LoadedSettings {
@@ -105,4 +110,38 @@ export interface EngineProgress {
   received: number;
   total: number;
   phase: "downloading" | "unpacking" | "done";
+}
+
+export type ConvertFormat = "mp4" | "mkv" | "webm" | "mov" | "gif" | "mp3" | "m4a" | "wav" | "flac" | "ogg" | "opus";
+
+export interface FoundFile {
+  path: string;
+  name: string;
+  size: number;
+  duration: number | null;
+  video: boolean;
+  audio: boolean;
+  error: string | null;
+}
+
+export interface ConvertRequest {
+  id: string;
+  source: string;
+  format: ConvertFormat;
+  small: boolean;
+  /** Null saves next to the original. */
+  dir: string | null;
+}
+
+export type ConvertState = "queued" | "converting" | "done" | "cancelled" | "error";
+
+export interface ConvertUpdate {
+  id: string;
+  state: ConvertState;
+  /** Null when the length of the file isn't known. */
+  percent: number | null;
+  eta: number | null;
+  path: string | null;
+  size: number | null;
+  error: string | null;
 }

@@ -1,4 +1,5 @@
 import { AUDIO, outputOf, QUALITIES, speedLabel, speedOptions, type Choice } from "./formats";
+import { Info } from "./Info";
 import { Select, Switch } from "./inputs";
 
 const FORMATS = [
@@ -15,7 +16,14 @@ export function QuickBar({ now, onChange }: { now: Choice; onChange: (patch: Par
     : [{ value, label: `${now.res}p video`, patch: {} }, ...FORMATS];
   return (
     <div className="quickbar">
-      <Switch on={now.quick} onChange={(quick) => onChange({ quick })}>Quick download</Switch>
+      <div className="with-info">
+        <Switch on={now.quick} onChange={(quick) => onChange({ quick })}>Quick download</Switch>
+        <Info about="Quick download">
+          <span><b>On:</b> paste a video link and BMO downloads it right away, in the format and speed chosen here.</span>
+          <span><b>Off:</b> BMO shows you the video first. You pick the quality, then press Download.</span>
+          <span>Playlists always let you pick videos first.</span>
+        </Info>
+      </div>
       <Select label="Format" value={value} options={formats} onChange={(v) => onChange(formats.find((f) => f.value === v)!.patch)} />
       <Select
         label="Speed"

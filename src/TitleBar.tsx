@@ -1,10 +1,12 @@
 import { Minus, Square, X } from "lucide-react";
 import { backend } from "./backend";
 
-export type Tab = "home" | "settings";
+export type Tab = "home" | "convert" | "settings" | "about";
 const TABS: { id: Tab; label: string }[] = [
   { id: "home", label: "Home" },
+  { id: "convert", label: "Converter" },
   { id: "settings", label: "Settings" },
+  { id: "about", label: "About" },
 ];
 
 export function TitleBar({ tab, onTab }: { tab: Tab; onTab?: (tab: Tab) => void }) {

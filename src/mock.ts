@@ -1,14 +1,16 @@
 import type { Backend } from "./backend";
-import type { DownloadUpdate, EngineProgress, Settings } from "./types";
+import type { ConvertUpdate, DownloadUpdate, EngineProgress, Settings } from "./types";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const downloads = new Set<(u: DownloadUpdate) => void>();
 const engines = new Set<(p: EngineProgress) => void>();
+const converts = new Set<(u: ConvertUpdate) => void>();
+const droppers = new Set<(p: string[]) => void>();
 const cancelled = new Set<string>();
 const settingsHandlers = new Set<(s: Settings) => void>();
 let settings: Settings = {
   dir: "C:\\Users\\you\\Downloads", kind: "video", res: 1080, audio: "mp3", quick: false, speed_limit: 0, parallel: 3,
-  playlist_folder: true, check_updates: true, boot_animation: true, agents: false,
+  playlist_folder: true, check_updates: true, boot_animation: true, agents: false, sound: true, sound_kind: "pop", volume: 60,
 };
 const params = new URLSearchParams(location.search);
 
@@ -83,10 +85,11 @@ export const mock: Backend = {
   cancelDownload: async (id) => void cancelled.add(id),
   discardPartial: async () => {},
   openFile: async () => { throw "That file was moved or deleted."; },
+  openLink: async () => {},
   showInFolder: async () => {},
   onDownload: async (h) => { downloads.add(h); return () => downloads.delete(h); },
   onEngine: async (h) => { engines.add(h); return () => engines.delete(h); },
-  getSettings: async () => ({ settings, saved: true, version: "0.2.0", exe: "C:\\Apps\\BMO.exe" }),
+  getSettings: async () => ({ settings, saved: true, version: "0.3.0", exe: "C:\\Apps\\BMO.exe" }),
   saveSettings: async (next) => { settings = next; settingsHandlers.forEach((h) => h(next)); },
   onSettings: async (h) => { settingsHandlers.add(h); return () => settingsHandlers.delete(h); },
   sessionDownloads: async () => [],
@@ -94,6 +97,32 @@ export const mock: Backend = {
   checkAppUpdate: async () => (params.has("update") ? { version: "9.9.9", notes: "" } : null),
   installAppUpdate: async () => { await wait(2000); throw "This is only a preview."; },
   onAppUpdate: async () => () => {},
+  inspectFiles: async (paths) => {
+    await wait(500);
+    return paths.map((path, i) => {
+      const name = path.split("\\").pop()!;
+      const audio = /\.(mp3|wav|flac)$/i.test(name);
+      const bad = name.endsWith(".txt");
+      return { path, name, size: 8e6 * (i + 1), duration: bad ? null : 95 * (i + 1), video: !audio && !bad, audio: !bad, error: bad ? "BMO found no video or sound in this file." : null };
+    });
+  },
+  startConvert: async ({ id, source, format }) => {
+    const send = (u: Partial<ConvertUpdate>) => converts.forEach((h) => h({ id, state: "converting", percent: 0, eta: null, path: null, size: null, error: null, ...u }));
+    void (async () => {
+      send({ state: "queued" });
+      await wait(500 + Math.random() * 1500);
+      for (let percent = 0; percent <= 100; percent += 3) {
+        if (cancelled.delete(id)) return send({ state: "cancelled" });
+        send({ percent, eta: (100 - percent) / 20 });
+        await wait(120);
+      }
+      send({ state: "done", percent: 100, path: source.replace(/\.\w+$/, `.${format}`), size: 5e6 });
+    })();
+  },
+  onConvert: async (h) => { converts.add(h); return () => converts.delete(h); },
+  handOver: (files) => droppers.forEach((h) => h([...files].map((f) => `C:\\Files\\${f.name}`))),
+  onDropped: async (h) => { droppers.add(h); return () => droppers.delete(h); },
+  pickFiles: async () => ["Holiday 2026.mp4", "Drone over the lake.mov", "Interview take 3.mkv", "Voice memo.wav", "Old song.mp3", "notes.txt"].map((n) => `C:\\Users\\you\\Videos\\${n}`),
   copy: async () => {},
   pickDir: async () => "D:\\Videos",
   readClipboard: async () => "https://www.youtube.com/watch?v=abc123&list=PL42",

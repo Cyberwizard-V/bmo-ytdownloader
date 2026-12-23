@@ -1,4 +1,5 @@
 mod agent;
+mod convert;
 mod download;
 mod engine;
 mod info;
@@ -26,6 +27,7 @@ pub struct App {
     /// Everything downloaded since the app started, newest last.
     history: Mutex<Vec<download::Entry>>,
     slots: download::Slots,
+    convert_slots: download::Slots,
     settings: Mutex<settings::Settings>,
     settings_file: PathBuf,
     installing: AsyncMutex<()>,
@@ -100,6 +102,20 @@ fn open_file(handle: tauri::AppHandle, path: PathBuf) -> Result<(), String> {
     handle.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
 }
 
+/// Only these pages can be opened, whatever the window asks for.
+#[tauri::command]
+fn open_link(handle: tauri::AppHandle, link: &str) -> Result<(), String> {
+    let repo = "https://github.com/Cyberwizard-V/bmo-ytdownloader";
+    let version = &handle.package_info().version;
+    let url = match link {
+        "problem" => format!("{repo}/issues/new?title=Problem%3A%20&body=What%20happened%3F%0A%0A%0AWhat%20did%20you%20expect%3F%0A%0A%0ABMO%20version%3A%20{version}"),
+        "idea" => format!("{repo}/issues/new?title=Idea%3A%20"),
+        "code" => repo.into(),
+        _ => return Err("BMO doesn't know that page.".into()),
+    };
+    handle.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn show_in_folder(handle: tauri::AppHandle, path: PathBuf) -> Result<(), String> {
     if !path.exists() {
@@ -135,10 +151,14 @@ pub fn run() {
                 partial,
                 jobs: Mutex::default(),
                 slots: download::Slots::default(),
+                convert_slots: download::Slots::default(),
                 installing: AsyncMutex::default(),
                 engine_use: RwLock::default(),
             });
             updater::clean_up();
+            if let Some(window) = app.get_webview_window("main") {
+                convert::listen_for_drops(&window);
+            }
             tauri::async_runtime::spawn(agent::serve(app.handle().clone()));
             // Opened for an agent: stay out of the way.
             if std::env::args().any(|a| a == "--background") {
@@ -157,11 +177,14 @@ pub fn run() {
             download::cancel_download,
             download::discard_partial,
             download::session_downloads,
+            convert::inspect_files,
+            convert::start_convert,
             settings::get_settings,
             settings::save_settings,
             updater::check_app_update,
             updater::install_app_update,
             open_file,
+            open_link,
             show_in_folder,
         ])
         .run(tauri::generate_context!())

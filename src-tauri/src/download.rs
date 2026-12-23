@@ -18,7 +18,7 @@ use tokio::{
 
 #[derive(Default)]
 pub struct Job {
-    cancel: Notify,
+    pub cancel: Notify,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -113,10 +113,10 @@ pub struct Slots {
     changed: Notify,
 }
 
-struct Slot<'a>(&'a Slots);
+pub struct Slot<'a>(&'a Slots);
 
 impl Slots {
-    async fn acquire(&self, limit: impl Fn() -> usize) -> Slot<'_> {
+    pub async fn acquire(&self, limit: impl Fn() -> usize) -> Slot<'_> {
         loop {
             let changed = self.changed.notified();
             tokio::pin!(changed);
@@ -150,7 +150,7 @@ const PROCESSING: &str = "@@X";
 const DETAILS: &str = "@@I";
 const FILE: &str = "@@F";
 
-fn job_dir(app: &App, id: &str) -> Result<PathBuf, String> {
+pub fn job_dir(app: &App, id: &str) -> Result<PathBuf, String> {
     // The id becomes a folder name that is later deleted, so it must be a plain one.
     let plain = !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
     if plain { Ok(app.partial.join(id)) } else { Err("Invalid download id.".into()) }
@@ -421,7 +421,7 @@ async fn run(
     }
 }
 
-async fn forward(source: Option<impl AsyncRead + Unpin>, sender: mpsc::UnboundedSender<String>) {
+pub async fn forward(source: Option<impl AsyncRead + Unpin>, sender: mpsc::UnboundedSender<String>) {
     let Some(source) = source else { return };
     let mut reader = BufReader::new(source);
     let mut buffer = Vec::new();
@@ -524,10 +524,13 @@ fn apply_progress(update: &mut Update, json: &Value, output: &Output) {
 }
 
 /// Moves a finished file into the user's folder without overwriting anything.
-fn deliver(source: &Path, work: &Path, dir: &Path) -> std::io::Result<PathBuf> {
+pub fn deliver(source: &Path, work: &Path, dir: &Path) -> std::io::Result<PathBuf> {
     let relative = source.strip_prefix(work).map_err(std::io::Error::other)?;
     let target = dir.join(relative);
     std::fs::create_dir_all(target.parent().unwrap_or(dir))?;
+    // One at a time, or two files finishing together could claim the same free name.
+    static DELIVERING: Mutex<()> = Mutex::new(());
+    let _turn = DELIVERING.lock().unwrap_or_else(|e| e.into_inner());
     let target = unused(&target);
     if std::fs::rename(source, &target).is_err() {
         // A different drive: copy under a temporary name, then swap it in.

@@ -12,6 +12,14 @@ pub enum Kind {
     Audio,
 }
 
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Sound {
+    Pop,
+    Game,
+    Chime,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -31,6 +39,11 @@ pub struct Settings {
     pub check_updates: bool,
     pub boot_animation: bool,
     pub agents: bool,
+    /// Play something when a download or conversion is done.
+    pub sound: bool,
+    pub sound_kind: Sound,
+    /// 0 to 100.
+    pub volume: u8,
 }
 
 pub const MAX_PARALLEL: usize = 5;
@@ -49,6 +62,9 @@ impl Default for Settings {
             check_updates: true,
             boot_animation: true,
             agents: false,
+            sound: true,
+            sound_kind: Sound::Pop,
+            volume: 60,
         }
     }
 }
@@ -69,6 +85,9 @@ impl Settings {
         }
         if !(1..=MAX_PARALLEL).contains(&self.parallel) {
             return Err(format!("Downloads at the same time must be between 1 and {MAX_PARALLEL}."));
+        }
+        if self.volume > 100 {
+            return Err("The volume goes from 0 to 100.".into());
         }
         Ok(())
     }
@@ -132,6 +151,7 @@ mod tests {
         let good = Settings { dir: "C:\\x".into(), ..Default::default() };
         assert!(good.check().is_ok());
         assert!(Settings { dir: "x".into(), ..good.clone() }.check().is_err());
+        assert!(Settings { volume: 101, ..good.clone() }.check().is_err());
         assert!(Settings { parallel: 0, ..good }.check().is_err());
     }
 }

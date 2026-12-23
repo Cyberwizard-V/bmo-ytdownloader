@@ -4,15 +4,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend";
 import { finishBoot } from "./boot";
 import { Face, type Mood } from "./Bmo";
+import { AboutPage } from "./AboutPage";
 import { Controls } from "./Controls";
+import { useConvert } from "./convert";
+import { ConvertPage } from "./ConvertPage";
 import { DownloadRow, isActive } from "./DownloadRow";
 import { errorText, parseLink } from "./format";
 import { choiceOf, outputLabel, outputOf, type Choice } from "./formats";
 import { InfoCard, resolveOutput } from "./InfoCard";
 import { QuickBar } from "./QuickBar";
+import { SaveTo } from "./SaveTo";
 import { SettingsPage } from "./SettingsPage";
 import { Setup } from "./Setup";
 import { useStable } from "./smooth";
+import { celebrate, play } from "./sound";
 import { TitleBar, type Tab } from "./TitleBar";
 import type { AppUpdate, DownloadRequest, DownloadUpdate, Item, LoadedSettings, MediaInfo, SessionDownload, Settings } from "./types";
 
@@ -77,12 +82,16 @@ export function App() {
   const [updating, setUpdating] = useState(false);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const [cheering, setCheering] = useState(false);
+  const [dropping, setDropping] = useState(false);
   const request = useRef(0);
   const activeCount = items.filter(isActive).length;
   const activeRef = useRef(0);
-  activeRef.current = activeCount;
 
   const report = useCallback((e: unknown) => setToast(errorText(e)), []);
+  const pop = useStable(() => void (settings && celebrate(settings)));
+  const convert = useConvert(settings?.dir ?? "", report);
+  const addFiles = convert.add;
+  activeRef.current = activeCount + convert.active;
 
   // Progress ticks many times a second; only write history when a state changes.
   const signature = items.map((i) => i.id + i.state).join();
@@ -102,6 +111,10 @@ export function App() {
   }, [cheering]);
 
   useEffect(() => {
+    if (convert.finished) setCheering(true);
+  }, [convert.finished]);
+
+  useEffect(() => {
     backend.engineReady().then(setReady, () => setReady(false));
     backend.getSettings().then((found) => {
       const settings = found.saved ? found.settings : { ...found.settings, ...legacySettings() };
@@ -113,8 +126,13 @@ export function App() {
     const stops = [
       backend.onDownload((u) => {
         setItems((all) => all.map((i) => (i.id === u.id ? merge(i, u) : i)));
-        if (u.state === "done") setCheering(true);
+        if (u.state === "done") {
+          setCheering(true);
+          pop();
+        }
       }),
+      backend.onConvert((u) => void (u.state === "done" && pop())),
+      backend.onDropped((paths) => void addFiles(paths)),
       backend.onAdded((added) => setItems((all) => add(all, added))),
       backend.onSettings((settings) => setLoaded((l) => l && { ...l, settings })),
       backend.onAppUpdate((percent) => setOffer((o) => o && { percent })),
@@ -124,7 +142,7 @@ export function App() {
       }),
     ];
     return () => stops.forEach((stop) => void stop.then((off) => off()));
-  }, [report]);
+  }, [report, addFiles, pop]);
 
   // New defaults replace whatever the home screen was set to.
   const defaults = settings && JSON.stringify(choiceOf(settings));
@@ -194,7 +212,7 @@ export function App() {
     setLookup({ state: "idle" });
   }, []);
 
-  // Paste or drop a link anywhere in the window.
+  // Paste or drop a link, or drop files, anywhere in the window.
   useEffect(() => {
     if (!ready) return;
     const accept = (text: string) => {
@@ -209,16 +227,31 @@ export function App() {
     };
     const onDrop = (e: DragEvent) => {
       e.preventDefault();
+      setDropping(false);
+      // Dragging a picture from a web page also carries a file, but then the link is what counts.
+      if (e.dataTransfer?.files.length && !e.dataTransfer.getData("text/uri-list")) {
+        setTab("convert");
+        backend.handOver(e.dataTransfer.files);
+        return;
+      }
       accept(e.dataTransfer?.getData("text/uri-list") || e.dataTransfer?.getData("text") || "");
     };
-    const onOver = (e: DragEvent) => e.preventDefault();
+    const onOver = (e: DragEvent) => {
+      e.preventDefault();
+      const types = e.dataTransfer?.types ?? [];
+      setDropping(types.includes("Files") && !types.includes("text/uri-list"));
+    };
+    // Leaving the window is the only leave without somewhere new to go.
+    const onLeave = (e: DragEvent) => e.relatedTarget === null && setDropping(false);
     window.addEventListener("paste", onPaste);
     window.addEventListener("drop", onDrop);
     window.addEventListener("dragover", onOver);
+    window.addEventListener("dragleave", onLeave);
     return () => {
       window.removeEventListener("paste", onPaste);
       window.removeEventListener("drop", onDrop);
       window.removeEventListener("dragover", onOver);
+      window.removeEventListener("dragleave", onLeave);
     };
   }, [ready, look]);
 
@@ -261,6 +294,8 @@ export function App() {
   const cancel = useStable((item: Item) => void backend.cancelDownload(item.id).catch(report));
   const open = useStable((item: Item) => void backend.openFile(item.path!).catch(report));
   const reveal = useStable((item: Item) => void backend.showInFolder(item.path!).catch(report));
+  const openPath = useStable((path: string) => void backend.openFile(path).catch(report));
+  const revealPath = useStable((path: string) => void backend.showInFolder(path).catch(report));
   const removeOne = useStable((item: Item) => remove([item]));
   const changeNow = useStable((patch: Partial<Choice>) => setNow((n) => n && { ...n, ...patch }));
   const changeScope = useStable((whole: boolean) => {
@@ -273,9 +308,20 @@ export function App() {
     gone.filter((i) => i.state !== "done").forEach((i) => backend.discardPartial(i.id).catch(() => {}));
   };
 
+  const pickFiles = async () => {
+    const paths = await backend.pickFiles().catch(report);
+    if (paths) void convert.add(paths);
+  };
+
   const pickDir = async () => {
     const dir = await backend.pickDir(settings?.dir ?? "").catch(report);
     if (typeof dir === "string") changeSettings({ dir });
+  };
+
+  /** The Converter keeps its own folder, so picking one there never moves your downloads. */
+  const pickConvertDir = async () => {
+    const dir = await backend.pickDir(convert.folder).catch(report);
+    if (typeof dir === "string") convert.change({ dir, beside: false });
   };
 
   const update = async () => {
@@ -331,6 +377,12 @@ export function App() {
             onCopy={(text) => backend.copy(text).then(() => setToast("Copied."), report)}
           />
         )}
+        {ready && loaded && tab === "about" && (
+          <AboutPage key="about" version={loaded.version} onLink={(link) => void backend.openLink(link).catch(report)} onPoke={() => { if (loaded.settings.sound) play(loaded.settings); }} />
+        )}
+        {ready && settings && tab === "convert" && (
+          <ConvertPage key="convert" convert={convert} cheering={cheering} onPickDir={pickConvertDir} onPickFiles={pickFiles} onOpen={openPath} onReveal={revealPath} />
+        )}
         {ready && settings && now && tab === "home" && (
           <motion.main key="main" layoutScroll className="stage" data-empty={empty || undefined} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24, transition: { duration: 0.12 } }}>
             <LayoutGroup>
@@ -365,6 +417,7 @@ export function App() {
                   )}
                 </form>
                 <QuickBar now={now} onChange={changeNow} />
+                <SaveTo dir={settings.dir} onPick={pickDir} />
                 {empty && <p className="hint">{now.quick ? "Paste a video link and BMO starts right away." : "Videos, Shorts and playlists."} Press the red button or Ctrl+V to paste, or drop a link anywhere.</p>}
               </motion.div>
 
@@ -423,14 +476,23 @@ export function App() {
           </motion.main>
         )}
       </AnimatePresence>
+      <AnimatePresence>
+        {dropping && (
+          <motion.div key="dropping" className="dropping" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+            <Face mood="cheering" />
+            <h2>Drop it in!</h2>
+          </motion.div>
+        )}
+      </AnimatePresence>
       </div>
       {ready && settings && (
         <Controls
-          dir={settings.dir}
+          dir={tab === "convert" ? convert.folder : settings.dir}
+          dirNote={tab === "convert" && convert.choice.beside ? "Next to the originals" : undefined}
           updateReady={newer !== null}
           updating={updating}
-          onPickDir={pickDir}
-          onOpenDir={() => backend.openFile(settings.dir).catch(() => setToast("That folder doesn't exist yet. BMO makes it with your first download."))}
+          onPickDir={tab === "convert" ? pickConvertDir : pickDir}
+          onOpenDir={() => backend.openFile(tab === "convert" ? convert.folder : settings.dir).catch(() => setToast("That folder doesn't exist yet. BMO makes it when the first file is done."))}
           onUpdate={update}
           onPaste={() => {
             setTab("home");
@@ -467,11 +529,11 @@ export function App() {
               animate={{ scale: 1 }}
               onKeyDown={(e) => e.key === "Escape" && setConfirmQuit(false)}
             >
-              <h2>Stop downloading and quit?</h2>
-              <p>Unfinished downloads will have to start over.</p>
+              <h2>BMO is still busy. Quit anyway?</h2>
+              <p>Unfinished downloads and conversions will have to start over.</p>
               <div className="actions">
                 <button className="secondary" onClick={() => backend.quit()}>Quit</button>
-                <button className="primary" autoFocus onClick={() => setConfirmQuit(false)}>Keep downloading</button>
+                <button className="primary" autoFocus onClick={() => setConfirmQuit(false)}>Keep going</button>
               </div>
             </motion.div>
           </motion.div>

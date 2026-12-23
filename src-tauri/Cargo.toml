@@ -1,7 +1,7 @@
 [package]
 name = "siphon"
-version = "0.2.0"
-description = "A friendly YouTube downloader"
+version = "0.3.0"
+description = "BMO, a YouTube downloader and converter"
 edition = "2021"
 
 [build-dependencies]
@@ -22,6 +22,9 @@ sha2 = "0.10"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [target.'cfg(windows)'.dependencies]
+# Must match the versions wry uses.
+webview2-com = "0.39"
+windows-core = "0.62"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects"] }
 
 [profile.release]

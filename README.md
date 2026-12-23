@@ -25,6 +25,7 @@
 - **Playlists**, where you tick the videos you want
 - **Quick download**: paste a link and it starts right away with your defaults
 - **Several downloads at once**, which you can cancel, resume and give a speed limit
+- **Converts files** you already have between MP4, MKV, WebM, MOV, GIF, MP3, M4A, WAV, FLAC, OGG and Opus. Drag in as many as you like
 - **Works with Claude** and other AI agents
 - **Updates itself** from this page's releases
 - **Tidy saving**: only finished files land in your folder, and nothing is ever overwritten
@@ -37,14 +38,14 @@ BMO also has feelings: the eyes follow your mouse, and the face changes when BMO
 2. Download **BMO-setup.exe** to install it, or **BMO-portable.exe** to run it without installing.
 3. On first start, press **Download tools**. BMO fetches yt-dlp, FFmpeg and Deno (about 275 MB) from their official GitHub releases and verifies their checksums.
 
-Windows may say it doesn't recognize the app, because BMO isn't code-signed. If you downloaded it from this page, choose **More info**, then **Run anyway**. You can compare your file with `SHA256SUMS.txt` in the release first.
+Windows may say it doesn't recognize the app, because BMO isn't [code-signed](#code-signing-policy) yet. If you downloaded it from this page, choose **More info**, then **Run anyway**. You can compare your file with `SHA256SUMS.txt` in the release first.
 
 ## The buttons
 
 | On BMO | What it does |
 | --- | --- |
 | Red circle | Pastes the link from your clipboard. Ctrl+V and dropping a link work too |
-| Cartridge slot | Shows where files are saved. Click it to pick another folder |
+| Cartridge slot | Shows where files from this tab are saved. Click it to pick another folder |
 | Blue triangle | Opens that folder |
 | Green circle | Updates BMO and its download engine. It turns yellow when a new BMO is out |
 | Yellow D-pad | Looks nice |
@@ -60,9 +61,22 @@ Windows may say it doesn't recognize the app, because BMO isn't code-signed. If 
   </tr>
 </table>
 
+## Convert your own files
+
+Drag videos, music or whole folders onto BMO, from any tab, or open the **Converter** and choose files. Pick one format for the whole batch and press **Convert**.
+
+<p align="center"><img src="docs/convert.png" alt="A list of videos and songs waiting to be converted, with buttons for each format" width="736"></p>
+
+- Results land next to the originals, or in one folder you pick. Originals are never changed or overwritten.
+- When the new format can hold the video or sound as it is, BMO copies it, which is instant and loses nothing.
+- **Make smaller files** lowers the quality and caps video at 720p, which is handy for sending.
+- Turning a song into a video gives it a black picture.
+
+Conversion happens on your PC. Nothing is uploaded.
+
 ## Settings
 
-The **Settings** tab holds the save folder, your default format and quality, quick download, the speed limit and how many downloads run at once. Home starts from those defaults. What you change on Home lasts until you close BMO, except the folder, which is always remembered.
+The **Settings** tab holds the save folder, your default format and quality, quick download, the speed limit and how many downloads run at once. It also has the sound BMO makes when something is done: a pop, a game sound or a chime, with its own volume. Home starts from those defaults. What you change on Home lasts until you close BMO, except the folder, which is always remembered.
 
 ## Let Claude use BMO
 
@@ -109,6 +123,7 @@ Run the tests with `cargo test --manifest-path src-tauri/Cargo.toml`. If a build
 | `src-tauri/src/engine.rs` | First-run setup and yt-dlp updates |
 | `src-tauri/src/info.rs` | Looking up links |
 | `src-tauri/src/download.rs` | Queue, progress, cancelling and saving |
+| `src-tauri/src/convert.rs` | Converting files with FFmpeg |
 | `src-tauri/src/settings.rs` | The settings file |
 | `src-tauri/src/updater.rs` | Updating BMO from GitHub releases |
 | `src-tauri/src/agent.rs` | The MCP server for AI agents |
@@ -121,6 +136,13 @@ Run the tests with `cargo test --manifest-path src-tauri/Cargo.toml`. If a build
 Pushing a tag such as `v0.1.1` builds and publishes a release. Its notes come from `docs/releases/`.
 
 </details>
+
+## Code signing policy
+
+Releases aren't signed yet. Until they are, compare your download with `SHA256SUMS.txt` in the release. Every release is built from this repository by [GitHub Actions](.github/workflows/release.yml), never on someone's own computer.
+
+- **Author, reviewer and approver:** [Cyberwizard-V](https://github.com/Cyberwizard-V)
+- **Privacy:** BMO collects nothing about you. It contacts the site of the link you give it, and GitHub for its tools and updates. You can turn off looking for new versions of BMO in **Settings**. The download engine still checks GitHub for updates every few days.
 
 ## Thanks
 

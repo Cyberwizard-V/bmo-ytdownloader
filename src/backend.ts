@@ -3,7 +3,14 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { open } from "@tauri-apps/plugin-dialog";
-import type { AppUpdate, DownloadRequest, DownloadUpdate, EngineProgress, LoadedSettings, MediaInfo, SessionDownload, Settings } from "./types";
+import type { AppUpdate, ConvertRequest, ConvertUpdate, DownloadRequest, DownloadUpdate, EngineProgress, FoundFile, LoadedSettings, MediaInfo, SessionDownload, Settings } from "./types";
+
+interface WebView2Window {
+  chrome: { webview: { postMessageWithAdditionalObjects: (message: unknown, objects: FileList) => void } };
+}
+
+/** The pages BMO can open in your browser. */
+export type Link = "problem" | "idea" | "code";
 
 const native = {
   engineReady: () => invoke<boolean>("engine_ready"),
@@ -14,6 +21,7 @@ const native = {
   cancelDownload: (id: string) => invoke<void>("cancel_download", { id }),
   discardPartial: (id: string) => invoke<void>("discard_partial", { id }),
   openFile: (path: string) => invoke<void>("open_file", { path }),
+  openLink: (link: Link) => invoke<void>("open_link", { link }),
   showInFolder: (path: string) => invoke<void>("show_in_folder", { path }),
   onDownload: (handler: (update: DownloadUpdate) => void) =>
     listen<DownloadUpdate>("download", (e) => handler(e.payload)),
@@ -27,6 +35,15 @@ const native = {
   checkAppUpdate: () => invoke<AppUpdate | null>("check_app_update"),
   installAppUpdate: (version: string) => invoke<void>("install_app_update", { version }),
   onAppUpdate: (handler: (percent: number) => void) => listen<number>("app-update", (e) => handler(e.payload)),
+  inspectFiles: (paths: string[]) => invoke<FoundFile[]>("inspect_files", { paths }),
+  startConvert: (request: ConvertRequest) => invoke<void>("start_convert", { request }),
+  onConvert: (handler: (update: ConvertUpdate) => void) => listen<ConvertUpdate>("convert", (e) => handler(e.payload)),
+  /** Pages can't see where dropped files live. WebView2 can, and Rust answers with `onDropped`.
+   *  The message must be text: Tauri also listens here, and fails on anything else. */
+  handOver: (files: FileList) =>
+    (window as unknown as WebView2Window).chrome.webview.postMessageWithAdditionalObjects("dropped", files),
+  onDropped: (handler: (paths: string[]) => void) => listen<string[]>("dropped", (e) => handler(e.payload)),
+  pickFiles: () => open({ multiple: true, title: "Choose videos or music" }),
   copy: (text: string) => writeText(text),
   pickDir: (current: string) => open({ directory: true, defaultPath: current || undefined }),
   readClipboard: () => readText(),

@@ -1,7 +1,8 @@
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { AUDIO, QUALITIES, speedLabel, speedOptions } from "./formats";
 import { Choice, Select, Switch } from "./inputs";
+import { play, SOUNDS } from "./sound";
 import { SmoothHeight } from "./smooth";
 import type { Settings } from "./types";
 
@@ -59,6 +60,33 @@ export function SettingsPage(props: {
           <span>Downloads at the same time</span>
           <Select label="Downloads at the same time" value={s.parallel} options={[1, 2, 3, 4, 5].map((v) => ({ value: v, label: String(v) }))} onChange={(parallel) => onChange({ parallel })} />
         </div>
+      </Group>
+
+      <Group title="Sound">
+        <Switch on={s.sound} onChange={(sound) => { onChange({ sound }); if (sound) play(s); }}>Play a sound when something is done</Switch>
+        <SmoothHeight>
+          {s.sound && (
+            <div className="group">
+              <div className="options" role="radiogroup" aria-label="Sound">
+                {SOUNDS.map((o) => <Choice key={o.id} group="sound" label={o.label} note={o.note} selected={o.id === s.sound_kind} onSelect={() => { onChange({ sound_kind: o.id }); play({ ...s, sound_kind: o.id }); }} />)}
+              </div>
+              <div className="line">
+                <span>Volume</span>
+                <span className="slider">
+                  <input
+                    type="range" min={0} max={100} step={5} aria-label="Volume" value={s.volume}
+                    style={{ "--level": `${s.volume}%` } as CSSProperties}
+                    onChange={(e) => onChange({ volume: Number(e.target.value) })}
+                    onPointerUp={() => play(s)}
+                    onKeyUp={() => play(s)}
+                  />
+                  <output>{s.volume}%</output>
+                </span>
+                <button className="secondary" onClick={() => play(s)}>Hear it</button>
+              </div>
+            </div>
+          )}
+        </SmoothHeight>
       </Group>
 
       <Group title="Claude and other agents">
