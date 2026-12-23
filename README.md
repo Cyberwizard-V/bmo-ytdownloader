@@ -162,7 +162,7 @@ Run the tests with `cargo test --manifest-path src-tauri/Cargo.toml`. If a build
 | `src/backend.ts` | The only file that talks to Rust |
 | `src-tauri/installer/` | The installer's look and words |
 
-Pushing a tag such as `v0.3.1` builds and publishes a release. Its notes come from `docs/releases/`.
+Pushing a tag such as `v0.3.1`, or pressing **Run workflow** on the [Release workflow](https://github.com/Cyberwizard-V/bmo-ytdownloader/actions/workflows/release.yml), builds and publishes a release. Its notes come from `docs/releases/`.
 
 </details>
 

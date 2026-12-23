@@ -1,4 +1,5 @@
-# Pushing a tag like v1.2.3 builds the app and publishes it as a release.
+# Pushing a tag like v1.2.3 builds the app and publishes it as a release. So does
+# "Run workflow" on main, which makes the tag from the app's version.
 # Release notes come from docs/releases/<tag>.md.
 # Signing starts by itself once the SignPath settings exist, see docs/signing.md.
 name: Release
@@ -6,6 +7,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 # Actions are pinned to exact commits, because a tag can be moved to other code.
 permissions: {}
@@ -18,6 +20,7 @@ jobs:
     permissions:
       contents: read
     outputs:
+      tag: ${{ steps.tag.outputs.tag }}
       artifact: ${{ steps.unsigned.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -28,8 +31,13 @@ jobs:
           node-version: 24
       - run: npm ci
       - name: Check the tag matches the app version
+        id: tag
         shell: bash
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./src-tauri/tauri.conf.json').version")"
+        run: |
+          tag="v$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          test "$GITHUB_REF" = "refs/tags/$tag" || test "$GITHUB_REF" = refs/heads/main
+          test -f "docs/releases/$tag.md"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - run: cargo test --locked --lib --manifest-path src-tauri/Cargo.toml
       - run: npx tauri build -- --locked
       - name: Collect
@@ -89,7 +97,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
           (cd out && sha256sum *.exe > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" out/* --verify-tag \
-            --title "BMO ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+          gh release create "$TAG" out/* --target "$GITHUB_SHA" \
+            --title "BMO ${TAG#v}" --notes-file "docs/releases/$TAG.md"
