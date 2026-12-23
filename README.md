@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Pasting a link, choosing a quality and watching the download fill up like liquid" width="736">
+  <img src="docs/demo.gif" alt="Pasting a link, watching the download fill up like liquid, then converting a batch of files to MP3" width="736">
 </p>
 
 ## What BMO can do
@@ -53,11 +53,11 @@ Windows may say it doesn't recognize the app, because BMO isn't [code-signed](#c
 <table>
   <tr>
     <td><img src="docs/home.png" alt="BMO's start screen with a large smiling face and a link field"></td>
-    <td><img src="docs/video.png" alt="A video with its available qualities and file sizes"></td>
+    <td><img src="docs/downloading.png" alt="A download in progress, its thumbnail filling with yellow liquid"></td>
   </tr>
   <tr>
+    <td><img src="docs/video.png" alt="A video with its available qualities and file sizes"></td>
     <td><img src="docs/playlist.png" alt="A playlist with checkboxes for picking videos"></td>
-    <td><img src="docs/downloading.png" alt="A download in progress, its thumbnail filling with yellow liquid"></td>
   </tr>
 </table>
 
@@ -65,7 +65,12 @@ Windows may say it doesn't recognize the app, because BMO isn't [code-signed](#c
 
 Drag videos, music or whole folders onto BMO, from any tab, or open the **Converter** and choose files. Pick one format for the whole batch and press **Convert**.
 
-<p align="center"><img src="docs/convert.png" alt="A list of videos and songs waiting to be converted, with buttons for each format" width="736"></p>
+<table>
+  <tr>
+    <td><img src="docs/convert.png" alt="A list of videos and songs waiting to be converted, with buttons for each format"></td>
+    <td><img src="docs/converting.png" alt="Four files turning into MP3 at once, each showing its progress"></td>
+  </tr>
+</table>
 
 - Results land next to the originals, or in one folder you pick. Originals are never changed or overwritten.
 - When the new format can hold the video or sound as it is, BMO copies it, which is instant and loses nothing.
@@ -77,6 +82,12 @@ Conversion happens on your PC. Nothing is uploaded.
 ## Settings
 
 The **Settings** tab holds the save folder, your default format and quality, quick download, the speed limit and how many downloads run at once. It also has the sound BMO makes when something is done: a pop, a game sound or a chime, with its own volume. Home starts from those defaults. What you change on Home lasts until you close BMO, except the folder, which is always remembered.
+
+<p align="center"><img src="docs/settings.png" alt="The Settings tab with the save folder, default quality, speed and sound" width="736"></p>
+
+The **About** tab tells you why BMO exists, and has buttons to report a problem or share an idea.
+
+<p align="center"><img src="docs/about.png" alt="The About tab with BMO's face and buttons to report a problem, share an idea or see the code" width="736"></p>
 
 ## Let Claude use BMO
 
