@@ -1,4 +1,4 @@
-import { Film, FolderOpen, Music, Play, Plus, RotateCcw, TriangleAlert, Check, X } from "lucide-react";
+import { Bug, Film, FolderOpen, Music, Play, Plus, RotateCcw, TriangleAlert, Check, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { memo, type Ref } from "react";
 import { Face, type Mood } from "./Bmo";
@@ -31,6 +31,7 @@ const ConvertRow = memo(function ConvertRow(props: {
   onRemove: (item: ConvertItem) => void;
   onOpen: (path: string) => void;
   onReveal: (path: string) => void;
+  onReport: () => void;
 }) {
   const { item } = props;
   const active = isConverting(item);
@@ -77,6 +78,7 @@ const ConvertRow = memo(function ConvertRow(props: {
             <button aria-label="Show in folder" title="Show in folder" onClick={() => props.onReveal(item.output!)}><FolderOpen size={18} /></button>
           </>
         )}
+        {item.state === "error" && item.format && <button aria-label="Report this problem" title="Report this problem" onClick={props.onReport}><Bug size={18} /></button>}
         {(item.state === "done" || item.state === "cancelled" || (item.state === "error" && item.format)) && (
           <button aria-label="Convert again" title="Convert again" onClick={() => props.onAgain(item)}><RotateCcw size={18} /></button>
         )}
@@ -93,6 +95,7 @@ export function ConvertPage(props: {
   cheering: boolean;
   onPickDir: () => void;
   onPickFiles: () => void;
+  onReport: () => void;
   onOpen: (path: string) => void;
   onReveal: (path: string) => void;
 }) {
@@ -168,7 +171,7 @@ export function ConvertPage(props: {
             <ul>
               <AnimatePresence initial={false} mode="popLayout">
                 {items.map((item) => (
-                  <ConvertRow key={item.id} item={item} skip={skipReason(item, choice)} onCancel={c.cancel} onAgain={c.again} onRemove={c.remove} onOpen={props.onOpen} onReveal={props.onReveal} />
+                  <ConvertRow key={item.id} item={item} skip={skipReason(item, choice)} onCancel={c.cancel} onAgain={c.again} onRemove={c.remove} onOpen={props.onOpen} onReveal={props.onReveal} onReport={props.onReport} />
                 ))}
               </AnimatePresence>
             </ul>

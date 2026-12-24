@@ -1,4 +1,4 @@
-import { Check, FolderOpen, Play, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { Bug, Check, FolderOpen, Play, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { memo, type Ref } from "react";
 import { formatEta, formatSize, formatSpeed } from "./format";
@@ -40,6 +40,7 @@ export const DownloadRow = memo(function DownloadRow(props: {
   onRemove: (item: Item) => void;
   onOpen: (item: Item) => void;
   onReveal: (item: Item) => void;
+  onReport: () => void;
 }) {
   const { item } = props;
   const active = isActive(item);
@@ -100,6 +101,7 @@ export const DownloadRow = memo(function DownloadRow(props: {
             <button aria-label="Show in folder" title="Show in folder" onClick={() => props.onReveal(item)}><FolderOpen size={18} /></button>
           </>
         )}
+        {item.state === "error" && <button aria-label="Report this problem" title="Report this problem" onClick={props.onReport}><Bug size={18} /></button>}
         {(item.state === "error" || item.state === "cancelled") && (
           <button aria-label="Try again" title="Try again" onClick={() => props.onRetry(item)}><RotateCcw size={18} /></button>
         )}

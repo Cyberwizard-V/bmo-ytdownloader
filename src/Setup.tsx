@@ -12,7 +12,7 @@ const TOOLS = [
   { name: "deno", role: "Reads YouTube's player" },
 ] as const;
 
-export function Setup({ onReady }: { onReady: () => void }) {
+export function Setup({ onReady, onReport }: { onReady: () => void; onReport: () => void }) {
   const [progress, setProgress] = useState<Partial<Record<EngineProgress["name"], EngineProgress>>>({});
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
@@ -61,7 +61,7 @@ export function Setup({ onReady }: { onReady: () => void }) {
         {running ? "Setting up" : error ? "Try again" : "Download tools"}
       </button>
       <AnimatePresence>
-        {error && <motion.p role="alert" className="problem" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{error}</motion.p>}
+        {error && <motion.p role="alert" className="problem" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{error} <button className="quiet" onClick={onReport}>Report this</button></motion.p>}
       </AnimatePresence>
     </motion.main>
   );

@@ -2,6 +2,7 @@
 //! FFmpeg writes to a private folder and only a finished file is moved out of it.
 
 use crate::{
+    problems,
     command,
     download::{deliver, forward, job_dir, Job},
     tether::tether,
@@ -91,6 +92,9 @@ pub struct Update {
     path: Option<PathBuf>,
     size: Option<u64>,
     error: Option<String>,
+    /// What FFmpeg itself said, for the error log.
+    #[serde(skip)]
+    detail: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -254,6 +258,7 @@ pub fn start_convert(handle: AppHandle, request: Request) -> Result<(), String> 
             Ok(true) => update.state = "done",
             Ok(false) => update.state = "cancelled",
             Err(message) => {
+                problems::note(&format!("Converting to {}", request.format.extension()), &message, &update.detail);
                 update.state = "error";
                 update.error = Some(message);
             }
@@ -343,7 +348,8 @@ async fn run(
         last_error = line;
     }
     if !status.success() {
-        return Err(explain(&last_error));
+        update.detail = last_error;
+        return Err(explain(&update.detail));
     }
 
     let dir = match &request.dir {

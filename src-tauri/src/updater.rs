@@ -1,6 +1,6 @@
 //! Updates BMO itself from its GitHub releases.
 
-use crate::{engine, App};
+use crate::{engine, problems, App};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter, State};
@@ -72,14 +72,16 @@ pub async fn install_app_update(handle: AppHandle, app: State<'_, App>, version:
             let _ = handle.emit("app-update", if total > 0 { received * 100 / total } else { 0 });
         },
     )
-    .await?;
+    .await
+    .inspect_err(|e| problems::note("Updating BMO", e, ""))?;
     if !app.jobs.lock().unwrap().is_empty() {
         return Err("A download started meanwhile. Update again when it finishes.".into());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     swap(&fresh, &exe).map_err(|e| {
         format!("Couldn't replace {}: {e}. You can get the new version from github.com/{REPO}/releases.", exe.display())
-    })?;
+    })
+    .inspect_err(|e| problems::note("Updating BMO", e, ""))?;
     note_installed_version(&exe, &version);
     handle.request_restart();
     Ok(())

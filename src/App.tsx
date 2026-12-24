@@ -7,12 +7,14 @@ import { Face, type Mood } from "./Bmo";
 import { AboutPage } from "./AboutPage";
 import { Controls } from "./Controls";
 import { useConvert } from "./convert";
+import { Changelog } from "./Changelog";
 import { ConvertPage } from "./ConvertPage";
 import { DownloadRow, isActive } from "./DownloadRow";
 import { errorText, parseLink } from "./format";
 import { choiceOf, outputLabel, outputOf, type Choice } from "./formats";
 import { InfoCard, resolveOutput } from "./InfoCard";
 import { QuickBar } from "./QuickBar";
+import { ReportDialog } from "./ReportDialog";
 import { SaveTo } from "./SaveTo";
 import { SettingsPage } from "./SettingsPage";
 import { Setup } from "./Setup";
@@ -24,7 +26,7 @@ import type { AppUpdate, DownloadRequest, DownloadUpdate, Item, LoadedSettings, 
 type Lookup =
   | { state: "idle" }
   | { state: "loading" }
-  | { state: "error"; message: string }
+  | { state: "error"; message: string; logged?: boolean }
   | { state: "ready"; url: string; info: MediaInfo; scope: "video" | "playlist" | null };
 
 const HISTORY_LIMIT = 100;
@@ -81,12 +83,15 @@ export function App() {
   const [toast, setToast] = useState("");
   const [updating, setUpdating] = useState(false);
   const [confirmQuit, setConfirmQuit] = useState(false);
+  const [news, setNews] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [cheering, setCheering] = useState(false);
   const [dropping, setDropping] = useState(false);
   const request = useRef(0);
   const activeCount = items.filter(isActive).length;
   const activeRef = useRef(0);
 
+  const openReport = useCallback(() => setReporting(true), []);
   const report = useCallback((e: unknown) => setToast(errorText(e)), []);
   const pop = useStable(() => void (settings && celebrate(settings)));
   const convert = useConvert(settings?.dir ?? "", report);
@@ -202,7 +207,7 @@ export function App() {
       const scope = inPlaylist && single ? (whole ? "playlist" : "video") : null;
       setLookup({ state: "ready", url: url.href, info, scope });
     } catch (e) {
-      if (ticket === request.current) setLookup({ state: "error", message: errorText(e) });
+      if (ticket === request.current) setLookup({ state: "error", message: errorText(e), logged: true });
     }
   }, [quickStart]);
 
@@ -362,10 +367,10 @@ export function App() {
 
   return (
     <>
-      <TitleBar tab={tab} onTab={ready ? setTab : undefined} />
+      <TitleBar tab={tab} onTab={ready ? setTab : undefined} onNews={() => setNews(true)} />
       <div className="screen">
       <AnimatePresence mode="wait">
-        {ready === false && <Setup key="setup" onReady={() => setReady(true)} />}
+        {ready === false && <Setup key="setup" onReady={() => setReady(true)} onReport={openReport} />}
         {ready && loaded && tab === "settings" && (
           <SettingsPage
             key="settings"
@@ -374,14 +379,15 @@ export function App() {
             exe={loaded.exe}
             onChange={changeSettings}
             onPickDir={pickDir}
+            onReport={openReport}
             onCopy={(text) => backend.copy(text).then(() => setToast("Copied."), report)}
           />
         )}
         {ready && loaded && tab === "about" && (
-          <AboutPage key="about" version={loaded.version} onLink={(link) => void backend.openLink(link).catch(report)} onPoke={() => { if (loaded.settings.sound) play(loaded.settings); }} />
+          <AboutPage key="about" version={loaded.version} onLink={(link) => void backend.openLink(link).catch(report)} onReport={openReport} onPoke={() => { if (loaded.settings.sound) play(loaded.settings); }} />
         )}
         {ready && settings && tab === "convert" && (
-          <ConvertPage key="convert" convert={convert} cheering={cheering} onPickDir={pickConvertDir} onPickFiles={pickFiles} onOpen={openPath} onReveal={revealPath} />
+          <ConvertPage key="convert" convert={convert} cheering={cheering} onPickDir={pickConvertDir} onPickFiles={pickFiles} onReport={openReport} onOpen={openPath} onReveal={revealPath} />
         )}
         {ready && settings && now && tab === "home" && (
           <motion.main key="main" layoutScroll className="stage" data-empty={empty || undefined} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24, transition: { duration: 0.12 } }}>
@@ -432,7 +438,7 @@ export function App() {
                 )}
                 {lookup.state === "error" && (
                   <motion.p key="error" role="alert" className="problem" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
-                    {lookup.message}
+                    {lookup.message} {lookup.logged && <button className="quiet" onClick={openReport}>Report this</button>}
                   </motion.p>
                 )}
                 {lookup.state === "ready" && (
@@ -466,6 +472,7 @@ export function App() {
                           onRemove={removeOne}
                           onOpen={open}
                           onReveal={reveal}
+                          onReport={openReport}
                         />
                       ))}
                     </AnimatePresence>
@@ -519,6 +526,8 @@ export function App() {
             </motion.div>
           </motion.div>
         )}
+        {news && <Changelog key="news" version={loaded?.version} onClose={() => setNews(false)} />}
+        {reporting && <ReportDialog key="report" onClose={() => setReporting(false)} onError={report} onCopied={() => setToast("Copied.")} />}
         {confirmQuit && (
           <motion.div key="quit" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.div

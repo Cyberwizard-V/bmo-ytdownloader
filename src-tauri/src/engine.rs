@@ -1,6 +1,6 @@
 //! Fetches and updates the three tools BMO drives: yt-dlp, FFmpeg and Deno.
 
-use crate::{command, App};
+use crate::{command, problems, App};
 use futures_util::StreamExt;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -76,7 +76,8 @@ pub async fn install_engine(handle: AppHandle, app: State<'_, App>) -> Result<()
         install(&handle, &client, &app.bin, a),
         install(&handle, &client, &app.bin, b),
         install(&handle, &client, &app.bin, c),
-    )?;
+    )
+    .inspect_err(|e| problems::note("Setting up the tools", e, ""))?;
     Ok(())
 }
 
@@ -229,7 +230,9 @@ pub async fn update_engine(app: State<'_, App>, force: bool) -> Result<String, S
         .map_err(|_| "The update took too long. Try again later.")?
         .map_err(|e| format!("Couldn't start yt-dlp: {e}"))?;
     if !output.status.success() {
-        return Err("Couldn't update the download engine. Check your connection and try again.".into());
+        let message = "Couldn't update the download engine. Check your connection and try again.";
+        problems::note("Updating the download engine", message, &String::from_utf8_lossy(&output.stderr));
+        return Err(message.into());
     }
     let _ = std::fs::write(&stamp, "");
     let text = String::from_utf8_lossy(&output.stdout);

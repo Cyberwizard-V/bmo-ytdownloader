@@ -246,6 +246,18 @@ body:has(#boot:not(.done)) :is(.control, .slot, .dpad) { animation-play-state: p
 .scrim { position: fixed; z-index: 3; inset: 0; display: grid; place-items: center; background: rgb(8 40 33 / 0.6); }
 .dialog { width: min(420px, 90vw); padding: 24px; }
 .dialog p { color: var(--muted); }
+.report { width: min(640px, 92vw); max-height: 90vh; }
+.report pre { max-height: 38vh; margin: 0; overflow: auto; padding: 12px 14px; border-radius: 12px; background: var(--ink); color: var(--screen); font: 0.85rem/1.5 "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.report .primary { margin-left: auto; }
+.report .actions { justify-content: flex-start; flex-wrap: wrap; }
+.report .quiet { justify-self: start; }
+.news { width: min(620px, 92vw); max-height: 86vh; grid-template-rows: auto minmax(0, 1fr) auto; }
+.news-list { overflow: auto; display: grid; gap: 22px; padding-right: 8px; }
+.news-list section { display: grid; gap: 8px; }
+.news-list h3 { font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+.news-list ul { list-style: disc; margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+.news-list p { color: inherit; }
+.news .primary { margin-left: auto; }
 
 @media (max-width: 700px) {
   .dpad { display: none; }

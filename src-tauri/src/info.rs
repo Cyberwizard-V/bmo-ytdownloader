@@ -1,6 +1,6 @@
 //! Looks up what's behind a link before anything is downloaded.
 
-use crate::{tether::tether, check_url, friendly_error, App, STREAM_ORDER};
+use crate::{tether::tether, check_url, friendly_error, problems, App, STREAM_ORDER};
 use serde::Serialize;
 use serde_json::Value;
 use std::{collections::BTreeMap, process::Stdio, time::Duration};
@@ -38,6 +38,8 @@ pub struct MediaInfo {
     audio_size: Option<u64>,
 }
 
+const TASK: &str = "Looking up a link";
+
 #[tauri::command]
 pub async fn fetch_info(app: State<'_, App>, url: String, playlist: bool) -> Result<MediaInfo, String> {
     look_up(&app, &url, playlist).await
@@ -60,10 +62,14 @@ pub async fn look_up(app: &App, url: &str, playlist: bool) -> Result<MediaInfo, 
     tether(&child);
     let output = tokio::time::timeout(Duration::from_secs(90), child.wait_with_output())
         .await
-        .map_err(|_| "This is taking too long. Check your connection and try again.")?
+        .map_err(|_| "This is taking too long. Check your connection and try again.")
+        .inspect_err(|e| problems::note(TASK, e, ""))?
         .map_err(|e| e.to_string())?;
     if !output.status.success() {
-        return Err(friendly_error(&String::from_utf8_lossy(&output.stderr)));
+        let raw = String::from_utf8_lossy(&output.stderr);
+        let message = friendly_error(&raw);
+        problems::note(TASK, &message, &raw);
+        return Err(message);
     }
     let json: Value = serde_json::from_slice(&output.stdout).map_err(|_| "Couldn't read the video details. Try again.")?;
     Ok(parse(&json))

@@ -4,6 +4,7 @@ mod download;
 mod engine;
 mod info;
 mod moving;
+mod problems;
 mod settings;
 mod tether;
 mod updater;
@@ -122,9 +123,7 @@ fn open_file(handle: tauri::AppHandle, path: PathBuf) -> Result<(), String> {
 #[tauri::command]
 fn open_link(handle: tauri::AppHandle, link: &str) -> Result<(), String> {
     let repo = "https://github.com/Cyberwizard-V/bmo-ytdownloader";
-    let version = &handle.package_info().version;
     let url = match link {
-        "problem" => format!("{repo}/issues/new?title=Problem%3A%20&body=What%20happened%3F%0A%0A%0AWhat%20did%20you%20expect%3F%0A%0A%0ABMO%20version%3A%20{version}"),
         "idea" => format!("{repo}/issues/new?title=Idea%3A%20"),
         "code" => repo.into(),
         _ => return Err("BMO doesn't know that page.".into()),
@@ -156,6 +155,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let data = app.path().app_local_data_dir()?;
+            let _ = std::fs::create_dir_all(&data);
+            problems::open(data.join("problems.json"));
             let partial = data.join("partial");
             // Jobs don't survive a restart, so neither should their leftovers.
             let _ = std::fs::remove_dir_all(&partial);
@@ -201,6 +202,10 @@ pub fn run() {
             settings::save_settings,
             updater::check_app_update,
             updater::install_app_update,
+            problems::problem_report,
+            problems::send_report,
+            problems::clear_problems,
+            problems::note_window_problem,
             open_file,
             open_link,
             show_in_folder,

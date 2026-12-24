@@ -127,7 +127,9 @@ BMO looks for new releases by itself. When there is one, the green **Update** bu
 
 **Downloads suddenly stopped working.** YouTube changes often. Press the green button to update the engine. BMO also checks by itself every few days.
 
-**Anything else?** [Open an issue](https://github.com/Cyberwizard-V/bmo-ytdownloader/issues) with the link you used and the message BMO showed.
+**Anything else?** Press **Report a problem** in the **About** tab, or the bug button next to a failed download. BMO shows its error log, and you can copy it or open a filled-in [issue](https://github.com/Cyberwizard-V/bmo-ytdownloader/issues) with it.
+
+<p align="center"><img src="docs/report.png" alt="The error log, shown in full before anything is sent" width="736"></p>
 
 ## Build it yourself
 
@@ -154,6 +156,7 @@ Run the tests with `cargo test --manifest-path src-tauri/Cargo.toml`. If a build
 | `src-tauri/src/convert.rs` | Converting files with FFmpeg |
 | `src-tauri/src/settings.rs` | The settings file |
 | `src-tauri/src/updater.rs` | Updating BMO from GitHub releases |
+| `src-tauri/src/problems.rs` | The error log and problem reports |
 | `src-tauri/src/agent.rs` | The MCP server for AI agents |
 | `src-tauri/src/tether.rs` | Makes sure nothing keeps running after BMO closes |
 | `src/Bmo.tsx`, `src/Controls.tsx` | BMO's face and buttons |
@@ -162,7 +165,7 @@ Run the tests with `cargo test --manifest-path src-tauri/Cargo.toml`. If a build
 | `src/backend.ts` | The only file that talks to Rust |
 | `src-tauri/installer/` | The installer's look and words |
 
-Pushing a tag such as `v0.3.1`, or pressing **Run workflow** on the [Release workflow](https://github.com/Cyberwizard-V/bmo-ytdownloader/actions/workflows/release.yml), builds and publishes a release. Its notes come from `docs/releases/`.
+Pushing a tag such as `v0.3.1`, or pressing **Run workflow** on the [Release workflow](https://github.com/Cyberwizard-V/bmo-ytdownloader/actions/workflows/release.yml), builds and publishes a release. Its notes come from `docs/releases/`, and so does the changelog behind BMO's **?** button, so every new version needs a file there.
 
 </details>
 
@@ -171,6 +174,7 @@ Pushing a tag such as `v0.3.1`, or pressing **Run workflow** on the [Release wor
 Releases aren't signed yet. Until they are, compare your download with `SHA256SUMS.txt` in the release. Every release is built from this repository by [GitHub Actions](.github/workflows/release.yml), never on someone's own computer.
 
 - **Author, reviewer and approver:** [Cyberwizard-V](https://github.com/Cyberwizard-V)
+- **Error log:** BMO notes its last 30 errors on your own PC. Links, file and folder names, addresses and your account name are taken out before anything is written down. Nothing is sent unless you do it yourself, and you see all of it first.
 - **Privacy:** BMO collects nothing about you. It contacts the site of the link you give it, and GitHub for its tools and updates. You can turn off looking for new versions of BMO in **Settings**. The download engine still checks GitHub for updates every few days.
 
 ## Made with AI

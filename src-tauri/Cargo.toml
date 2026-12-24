@@ -1,6 +1,6 @@
 [package]
 name = "bmo"
-version = "0.3.1"
+version = "0.3.2"
 description = "BMO, a YouTube downloader and converter"
 edition = "2021"
 
@@ -19,13 +19,15 @@ tokio = { version = "1", features = ["fs", "io-util", "io-std", "macros", "net",
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
 futures-util = "0.3"
 sha2 = "0.10"
+regex = { version = "1", default-features = false, features = ["std", "unicode"] }
+time = { version = "0.3", default-features = false, features = ["std"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [target.'cfg(windows)'.dependencies]
 # Must match the versions wry uses.
 webview2-com = "0.39"
 windows-core = "0.62"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_SystemInformation"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_SystemInformation", "Wdk_System_SystemServices"] }
 
 [profile.release]
 strip = true

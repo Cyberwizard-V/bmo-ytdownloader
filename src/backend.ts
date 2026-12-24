@@ -10,7 +10,7 @@ interface WebView2Window {
 }
 
 /** The pages BMO can open in your browser. */
-export type Link = "problem" | "idea" | "code";
+export type Link = "idea" | "code";
 
 const native = {
   engineReady: () => invoke<boolean>("engine_ready"),
@@ -22,6 +22,10 @@ const native = {
   discardPartial: (id: string) => invoke<void>("discard_partial", { id }),
   openFile: (path: string) => invoke<void>("open_file", { path }),
   openLink: (link: Link) => invoke<void>("open_link", { link }),
+  problemReport: () => invoke<string>("problem_report"),
+  sendReport: (text: string) => invoke<void>("send_report", { text }),
+  clearProblems: () => invoke<void>("clear_problems"),
+  noteWindowProblem: (detail: string) => invoke<void>("note_window_problem", { detail }),
   showInFolder: (path: string) => invoke<void>("show_in_folder", { path }),
   onDownload: (handler: (update: DownloadUpdate) => void) =>
     listen<DownloadUpdate>("download", (e) => handler(e.payload)),

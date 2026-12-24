@@ -22,6 +22,7 @@ export function SettingsPage(props: {
   exe: string;
   onChange: (patch: Partial<Settings>) => void;
   onPickDir: () => void;
+  onReport: () => void;
   onCopy: (text: string) => void;
 }) {
   const { settings: s, onChange } = props;
@@ -105,6 +106,13 @@ export function SettingsPage(props: {
             </div>
           )}
         </SmoothHeight>
+      </Group>
+
+      <Group title="Error log" note="BMO notes what goes wrong, only on this PC. Sending it helps to fix BMO. You see everything before you send it.">
+        <div className="line">
+          <span>Did something go wrong?</span>
+          <button className="secondary" onClick={props.onReport}>See and send the log</button>
+        </div>
       </Group>
 
       <Group title="BMO">

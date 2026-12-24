@@ -1,7 +1,7 @@
 //! Runs downloads. Each job works in its own private folder and only finished
 //! files are moved to the user's folder, so it never fills up with leftovers.
 
-use crate::{tether::tether, check_url, friendly_error, App, STREAM_ORDER};
+use crate::{tether::tether, check_url, friendly_error, problems, App, STREAM_ORDER};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -95,6 +95,9 @@ pub struct Update {
     size: Option<u64>,
     skipped: usize,
     error: Option<String>,
+    /// What yt-dlp itself said, for the error log.
+    #[serde(skip)]
+    detail: String,
 }
 
 /// A download of this session, for agents and for a window that opened late.
@@ -211,12 +214,16 @@ pub fn start(handle: &AppHandle, request: Request) -> Result<(), String> {
         update.eta = None;
         match result {
             Ok(true) => {
+                if update.skipped > 0 {
+                    problems::note("Downloading a playlist", "Some videos couldn't be downloaded.", &update.detail);
+                }
                 update.state = "done";
                 update.percent = 100.0;
                 let _ = tokio::fs::remove_dir_all(&work).await;
             }
             Ok(false) => update.state = "cancelled",
             Err(message) => {
+                problems::note("Downloading", &message, &update.detail);
                 update.state = "error";
                 update.error = Some(message);
             }
@@ -414,6 +421,7 @@ async fn run(
     let status = child.wait().await.map_err(|e| e.to_string())?;
 
     update.skipped = errors.len();
+    update.detail = errors[errors.len().saturating_sub(3)..].join("\n");
     if saved > 0 || (request.playlist && status.success() && errors.is_empty()) {
         Ok(true)
     } else {

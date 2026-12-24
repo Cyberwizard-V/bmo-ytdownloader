@@ -9,7 +9,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "about", label: "About" },
 ];
 
-export function TitleBar({ tab, onTab }: { tab: Tab; onTab?: (tab: Tab) => void }) {
+export function TitleBar({ tab, onTab, onNews }: { tab: Tab; onTab?: (tab: Tab) => void; onNews: () => void }) {
   return (
     <header className="titlebar" data-tauri-drag-region>
       <span className="wordmark" data-tauri-drag-region>BMO</span>
@@ -18,6 +18,7 @@ export function TitleBar({ tab, onTab }: { tab: Tab; onTab?: (tab: Tab) => void 
           <button key={t.id} aria-current={t.id === tab ? "page" : undefined} onClick={() => onTab(t.id)}>{t.label}</button>
         ))}
       </nav>
+      <button className="info-button" aria-label="What's new in BMO?" title="What's new in BMO?" onClick={onNews}>?</button>
       <button className="window" aria-label="Minimize" onClick={() => backend.minimize()}><Minus size={16} strokeWidth={3} /></button>
       <button className="window" aria-label="Maximize" onClick={() => backend.toggleMaximize()}><Square size={12} strokeWidth={3.5} /></button>
       <button className="window close" aria-label="Close" onClick={() => backend.close()}><X size={16} strokeWidth={3} /></button>
