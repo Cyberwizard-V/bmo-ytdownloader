@@ -1,3 +1,4 @@
+import { Bug } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Face } from "./Bmo";
@@ -61,7 +62,7 @@ export function Setup({ onReady, onReport }: { onReady: () => void; onReport: ()
         {running ? "Setting up" : error ? "Try again" : "Download tools"}
       </button>
       <AnimatePresence>
-        {error && <motion.p role="alert" className="problem" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{error} <button className="quiet" onClick={onReport}>Report this</button></motion.p>}
+        {error && <motion.div role="alert" className="problem" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><p>{error}</p><button className="report-this" onClick={onReport}><Bug size={18} /> Report this</button></motion.div>}
       </AnimatePresence>
     </motion.main>
   );

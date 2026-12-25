@@ -1,4 +1,4 @@
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, Bug, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend";
@@ -437,9 +437,10 @@ export function App() {
                   </motion.section>
                 )}
                 {lookup.state === "error" && (
-                  <motion.p key="error" role="alert" className="problem" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
-                    {lookup.message} {lookup.logged && <button className="quiet" onClick={openReport}>Report this</button>}
-                  </motion.p>
+                  <motion.div key="error" role="alert" className="problem" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
+                    <p>{lookup.message}</p>
+                    {lookup.logged && <button className="report-this" onClick={openReport}><Bug size={18} /> Report this</button>}
+                  </motion.div>
                 )}
                 {lookup.state === "ready" && (
                   <InfoCard

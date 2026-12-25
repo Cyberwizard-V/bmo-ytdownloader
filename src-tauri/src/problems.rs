@@ -244,6 +244,16 @@ mod tests {
         }
     }
 
+    #[test]
+    fn reports_the_bot_check() {
+        let raw = "ERROR: [youtube] dQw4w9WgXcQ: Sign in to confirm you\u{2019}re not a bot. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ for more";
+        let message = crate::friendly_error(raw);
+        let text = write_report("BMO", &[problem("Looking up a link", &message, raw)]);
+        assert!(text.contains("isn't a bot") && text.contains("[youtube] <video>: Sign in to confirm"));
+        assert!(!text.contains("dQw4") && !text.contains("http"));
+        assert!(issue_link(&text).contains("Sign+in+to+confirm"));
+    }
+
     fn sample(n: usize) -> Problem {
         problem("Download", &format!("Message {n}"), &"ERROR: something odd & long ".repeat(8))
     }

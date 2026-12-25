@@ -48,6 +48,7 @@ export const mock: Backend = {
   updateEngine: async (force) => (force ? "The download engine is already up to date." : ""),
   fetchInfo: async (url, playlist) => {
     await wait(900);
+    if (url.includes("bot")) throw "YouTube wants proof that this network isn't a bot. If you use a VPN, turn it off, or try again later.";
     if (url.includes("private")) throw "This video is private.";
     return {
       title: playlist ? "Field recordings, volume two" : "Crossing the high plateau in winter: a 400 km ski traverse",
