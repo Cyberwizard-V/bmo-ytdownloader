@@ -49,7 +49,7 @@ export function AboutPage({ version, onLink, onReport, onPoke }: { version: stri
         </div>
       </section>
 
-      <p className="hint">BMO {version}. An unofficial fan project. BMO and Adventure Time belong to Cartoon Network.</p>
+      <p className="hint">BMO {version}{import.meta.env.VITE_TEST_BUILD && ` (test build ${import.meta.env.VITE_TEST_BUILD})`}. An unofficial fan project. BMO and Adventure Time belong to Cartoon Network.</p>
     </motion.main>
   );
 }

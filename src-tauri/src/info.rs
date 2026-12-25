@@ -1,6 +1,11 @@
 //! Looks up what's behind a link before anything is downloaded.
 
-use crate::{tether::tether, check_url, friendly_error, problems, App, STREAM_ORDER};
+use crate::{
+    check_url, friendly_error, problems,
+    tether::tether,
+    youtube::{is_youtube, no_connection, recover, refused},
+    App, STREAM_ORDER,
+};
 use serde::Serialize;
 use serde_json::Value;
 use std::{collections::BTreeMap, process::Stdio, time::Duration};
@@ -48,10 +53,60 @@ pub async fn fetch_info(app: State<'_, App>, url: String, playlist: bool) -> Res
 pub async fn look_up(app: &App, url: &str, playlist: bool) -> Result<MediaInfo, String> {
     check_url(url)?;
     let started = std::time::Instant::now();
-    let context = format!("{}, {}", problems::site(url), if playlist { "playlist" } else { "single video" });
+    let youtube = is_youtube(url);
+    let mut ipv4 = youtube && app.youtube.prefers_ipv4();
+    let mut found = ask(app, url, playlist, ipv4).await;
+    let mut tries = 1;
+    if let Err(first) = &found {
+        if youtube && refused(&first.raw) && recover(app).await {
+            ipv4 = true;
+            tries = 2;
+            match ask(app, url, playlist, ipv4).await {
+                Err(second) if no_connection(&second.raw) => {}
+                second => found = second,
+            }
+        }
+    }
+    let json = found.map_err(|Failure { message, raw, code }| {
+        if youtube && refused(&raw) {
+            app.youtube.block();
+        }
+        let context = format!(
+            "{}, {}, {code}, after {} s and {tries} tries{}",
+            problems::site(url),
+            if playlist { "playlist" } else { "single video" },
+            started.elapsed().as_secs(),
+            if ipv4 { ", IPv4" } else { "" },
+        );
+        problems::note_with(TASK, &message, &raw, &context);
+        message
+    })?;
+    if youtube {
+        app.youtube.answered(ipv4);
+    }
+    let info = parse(&serde_json::from_slice(&json).map_err(|_| "Couldn't read the video details. Try again.")?);
+    if !playlist && info.entries.is_none() {
+        app.youtube.remember(url, json);
+    }
+    Ok(info)
+}
+
+struct Failure {
+    message: String,
+    /// What yt-dlp itself said.
+    raw: String,
+    code: String,
+}
+
+/// Asks once and returns yt-dlp's own description of the link.
+async fn ask(app: &App, url: &str, playlist: bool, ipv4: bool) -> Result<Vec<u8>, Failure> {
+    let failure = |message: String| Failure { message, raw: String::new(), code: "no exit code".into() };
     let _engine = app.engine_use.read().await;
-    let child = app
-        .ytdlp()
+    let mut command = app.ytdlp();
+    if ipv4 {
+        command.arg("--force-ipv4");
+    }
+    let child = command
         .args(["--dump-single-json", "--flat-playlist", "--format-sort"])
         .arg(format!("res,{STREAM_ORDER}"))
         .arg(if playlist { "--yes-playlist" } else { "--no-playlist" })
@@ -60,24 +115,20 @@ pub async fn look_up(app: &App, url: &str, playlist: bool) -> Result<MediaInfo, 
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
-        .map_err(|e| format!("Couldn't start the download engine: {e}"))?;
+        .map_err(|e| failure(format!("Couldn't start the download engine: {e}")))?;
     tether(&child);
     let output = tokio::time::timeout(Duration::from_secs(90), child.wait_with_output())
         .await
-        .map_err(|_| "This is taking too long. Check your connection and try again.")
-        .inspect_err(|e| problems::note_with(TASK, e, "Stopped after 90 seconds", &context))?
-        .map_err(|e| e.to_string())?;
-    if !output.status.success() {
-        let raw = String::from_utf8_lossy(&output.stderr);
-        // Warnings are only for the error log: they could be mistaken for the reason.
-        let errors: Vec<&str> = raw.lines().filter(|l| !l.starts_with("WARNING:")).collect();
-        let message = friendly_error(&errors.join("\n"));
-        let code = output.status.code().unwrap_or(-1);
-        problems::note_with(TASK, &message, &raw, &format!("{context}, exit code {code}, after {} s", started.elapsed().as_secs()));
-        return Err(message);
+        .map_err(|_| failure("This is taking too long. Check your connection and try again.".into()))?
+        .map_err(|e| failure(e.to_string()))?;
+    if output.status.success() {
+        return Ok(output.stdout);
     }
-    let json: Value = serde_json::from_slice(&output.stdout).map_err(|_| "Couldn't read the video details. Try again.")?;
-    Ok(parse(&json))
+    let raw = String::from_utf8_lossy(&output.stderr).into_owned();
+    // Warnings are only for the error log: they could be mistaken for the reason.
+    let errors: Vec<&str> = raw.lines().filter(|l| !l.starts_with("WARNING:")).collect();
+    let message = friendly_error(&errors.join("\n"));
+    Err(Failure { message, raw, code: format!("exit code {}", output.status.code().unwrap_or(-1)) })
 }
 
 fn text(v: &Value, key: &str) -> Option<String> {

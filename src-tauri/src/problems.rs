@@ -193,7 +193,7 @@ fn write_report(head: &str, problems: &[Problem]) -> String {
     text
 }
 
-async fn engine_version(app: &App) -> Option<String> {
+pub async fn engine_version(app: &App) -> Option<String> {
     let _engine = app.engine_use.try_read().ok()?;
     let run = app.ytdlp().arg("--version").kill_on_drop(true).output();
     let output = tokio::time::timeout(Duration::from_secs(15), run).await.ok()?.ok()?;

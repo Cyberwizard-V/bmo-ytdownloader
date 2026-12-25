@@ -220,11 +220,20 @@ pub async fn update_engine(app: State<'_, App>, force: bool) -> Result<String, S
     if !exe.is_file() || (recent && !force) {
         return Ok(String::new());
     }
+    Ok(if renew(&app).await? {
+        "The download engine was updated.".into()
+    } else {
+        "The download engine is already up to date.".into()
+    })
+}
+
+/// Lets yt-dlp replace itself. Returns whether there was something newer.
+pub async fn renew(app: &App) -> Result<bool, String> {
     let _guard = app
         .engine_use
         .try_write()
         .map_err(|_| "Wait for running downloads to finish, then update.")?;
-    let run = command(&exe).args(["--ignore-config", "--update"]).output();
+    let run = command(&app.bin.join("yt-dlp.exe")).args(["--ignore-config", "--update"]).output();
     let output = tokio::time::timeout(Duration::from_secs(120), run)
         .await
         .map_err(|_| "The update took too long. Try again later.")?
@@ -234,13 +243,14 @@ pub async fn update_engine(app: State<'_, App>, force: bool) -> Result<String, S
         problems::note("Updating the download engine", message, &String::from_utf8_lossy(&output.stderr));
         return Err(message.into());
     }
-    let _ = std::fs::write(&stamp, "");
-    let text = String::from_utf8_lossy(&output.stdout);
-    Ok(if text.contains("is up to date") {
-        "The download engine is already up to date.".into()
-    } else {
-        "The download engine was updated.".into()
-    })
+    let _ = std::fs::write(app.bin.join("last-update-check"), "");
+    Ok(!String::from_utf8_lossy(&output.stdout).contains("is up to date"))
+}
+
+/// yt-dlp's version is a date, which says how fresh it is.
+#[tauri::command]
+pub async fn engine_version(app: State<'_, App>) -> Result<Option<String>, String> {
+    Ok(problems::engine_version(&app).await)
 }
 
 #[cfg(test)]

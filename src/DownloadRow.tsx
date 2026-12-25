@@ -1,16 +1,18 @@
 import { Bug, Check, FolderOpen, Play, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { memo, type Ref } from "react";
+import { memo, type ReactNode, type Ref } from "react";
+import { Countdown } from "./Countdown";
 import { formatEta, formatSize, formatSpeed } from "./format";
 import { Liquid } from "./Liquid";
 import { RollingNumber, Thumb } from "./smooth";
 import type { Item } from "./types";
 
-export const isActive = (item: Item) => ["queued", "starting", "downloading", "processing"].includes(item.state);
+export const isActive = (item: Item) => ["queued", "waiting", "starting", "downloading", "processing"].includes(item.state);
 
-function status(item: Item): string {
+function status(item: Item): ReactNode {
   switch (item.state) {
     case "queued": return "Waiting for a free slot";
+    case "waiting": return <>YouTube is refusing this network. BMO tries again in {item.resumes && <Countdown until={item.resumes} />}</>;
     case "starting": return "Starting";
     case "processing": return "Finishing up";
     case "cancelled": return "Cancelled";
@@ -37,6 +39,7 @@ export const DownloadRow = memo(function DownloadRow(props: {
   item: Item;
   onCancel: (item: Item) => void;
   onRetry: (item: Item) => void;
+  onTryNow: () => void;
   onRemove: (item: Item) => void;
   onOpen: (item: Item) => void;
   onReveal: (item: Item) => void;
@@ -62,7 +65,7 @@ export const DownloadRow = memo(function DownloadRow(props: {
       >
         {item.thumbnail && <Thumb src={item.thumbnail} />}
         <AnimatePresence>
-          {active && <Liquid key="liquid" level={item.percent} calm={item.state === "queued"} />}
+          {active && <Liquid key="liquid" level={item.percent} calm={item.state === "queued" || item.state === "waiting"} />}
           {active && item.state !== "queued" && (
             <motion.span key="percent" className="percent" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }}>
               <RollingNumber value={percent} />%
@@ -94,6 +97,7 @@ export const DownloadRow = memo(function DownloadRow(props: {
         <p title={item.error ?? undefined}>{status(item)}</p>
       </div>
       <div className="row-actions">
+        {item.state === "waiting" && <button aria-label="Try now" title="Try now" onClick={props.onTryNow}><RotateCcw size={18} /></button>}
         {active && <button aria-label="Cancel" title="Cancel" onClick={() => props.onCancel(item)}><X size={18} /></button>}
         {item.state === "done" && item.path && (
           <>

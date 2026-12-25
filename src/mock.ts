@@ -24,6 +24,7 @@ let problems = `
   From .avi (avi, video mpeg4, audio mp3), failed while converting at 34%
   <path>: Invalid data found when processing input
   Exit code 1`;
+let blockedUntil: number | null = null;
 const params = new URLSearchParams(location.search);
 
 const cover =
@@ -49,8 +50,12 @@ export const mock: Backend = {
     );
   },
   updateEngine: async (force) => (force ? "The download engine is already up to date." : ""),
+  engineVersion: async () => "2026.12.12",
+  youtubeWait: async () => blockedUntil,
+  youtubeTryNow: async () => { blockedUntil = null; },
   fetchInfo: async (url, playlist) => {
     await wait(900);
+    blockedUntil = url.includes("bot") ? Date.now() + 5 * 60_000 : null;
     if (url.includes("bot")) throw "YouTube wants proof that this network isn't a bot. If you use a VPN, turn it off, or try again later.";
     if (url.includes("private")) throw "This video is private.";
     return {
@@ -74,7 +79,7 @@ export const mock: Backend = {
   startDownload: async (request) => {
     const update: DownloadUpdate = {
       id: request.id, title: null, thumbnail: null, state: "starting", percent: 0, speed: null, eta: null, item: null,
-      items: null, path: null, size: null, skipped: 0, error: null,
+      items: null, path: null, size: null, skipped: 0, error: null, resumes: null,
     };
     const send = (patch: Partial<DownloadUpdate>) => {
       Object.assign(update, patch);
@@ -83,6 +88,12 @@ export const mock: Backend = {
     void (async () => {
       send({});
       await wait(600);
+      if (request.url.includes("refused")) {
+        blockedUntil = Date.now() + 5 * 60_000;
+        send({ state: "waiting", resumes: blockedUntil });
+        while (blockedUntil && !cancelled.has(request.id)) await wait(100);
+        send({ state: "starting", resumes: null });
+      }
       if (!request.title) send({ title: "Crossing the high plateau in winter", thumbnail: cover });
       for (let percent = 0; percent <= 100; percent += 1.5) {
         if (cancelled.delete(request.id)) return send({ state: "cancelled", speed: null, eta: null });

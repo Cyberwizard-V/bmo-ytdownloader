@@ -8,6 +8,7 @@ mod problems;
 mod settings;
 mod tether;
 mod updater;
+mod youtube;
 
 pub use agent::bridge;
 
@@ -33,6 +34,7 @@ pub struct App {
     settings: Mutex<settings::Settings>,
     settings_file: PathBuf,
     installing: AsyncMutex<()>,
+    youtube: youtube::YouTube,
     /// Read-held while yt-dlp runs, write-held while it replaces itself.
     engine_use: RwLock<()>,
 }
@@ -172,6 +174,7 @@ pub fn run() {
                 slots: download::Slots::default(),
                 convert_slots: download::Slots::default(),
                 installing: AsyncMutex::default(),
+                youtube: youtube::YouTube::default(),
                 engine_use: RwLock::default(),
             });
             updater::clean_up();
@@ -191,6 +194,9 @@ pub fn run() {
             engine::engine_ready,
             engine::install_engine,
             engine::update_engine,
+            engine::engine_version,
+            youtube::youtube_wait,
+            youtube::youtube_try_now,
             info::fetch_info,
             download::start_download,
             download::cancel_download,

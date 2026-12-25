@@ -1,7 +1,12 @@
 //! Runs downloads. Each job works in its own private folder and only finished
 //! files are moved to the user's folder, so it never fills up with leftovers.
 
-use crate::{tether::tether, check_url, friendly_error, problems, App, STREAM_ORDER};
+use crate::{
+    check_url, friendly_error, problems,
+    tether::tether,
+    youtube::{is_youtube, no_connection, recover, refused},
+    App, STREAM_ORDER,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -95,6 +100,8 @@ pub struct Update {
     size: Option<u64>,
     skipped: usize,
     error: Option<String>,
+    /// While waiting for YouTube: when it goes on, in milliseconds since 1970.
+    resumes: Option<u64>,
     /// What yt-dlp itself said, for the error log.
     #[serde(skip)]
     detail: String,
@@ -322,6 +329,9 @@ fn emit(handle: &AppHandle, update: &Update) {
     let _ = handle.emit("download", update);
 }
 
+/// How often a download waits for YouTube by itself before it gives up.
+const WAITS: u32 = 2;
+
 /// Returns `Ok(false)` when the user cancelled.
 async fn run(
     handle: &AppHandle,
@@ -331,10 +341,99 @@ async fn run(
     work: &Path,
     update: &mut Update,
 ) -> Result<bool, String> {
-    let _slot = tokio::select! {
-        slot = app.slots.acquire(|| app.settings().parallel) => slot,
-        _ = job.cancel.notified() => return Ok(false),
-    };
+    let youtube = is_youtube(&request.url);
+    let mut lookup = if request.playlist { None } else { app.youtube.recall(&request.url) };
+    let (mut saved, mut waits) = (0, 0);
+    // After a refusal: what to say if another way doesn't help either.
+    let mut other_way: Option<String> = None;
+    let mut recovered = false;
+    loop {
+        if youtube && app.youtube.until().is_some() {
+            update.state = "waiting";
+            update.speed = None;
+            update.eta = None;
+            update.resumes = app.youtube.until_clock();
+            emit(handle, update);
+            tokio::select! {
+                _ = app.youtube.wait() => {}
+                _ = job.cancel.notified() => return Ok(false),
+            }
+            update.resumes = None;
+            update.state = "queued";
+            emit(handle, update);
+        }
+        let slot = tokio::select! {
+            slot = app.slots.acquire(|| app.settings().parallel) => slot,
+            _ = job.cancel.notified() => return Ok(false),
+        };
+        // Another download may have been refused while this one stood in line.
+        if youtube && app.youtube.until().is_some() {
+            continue;
+        }
+        let ipv4 = youtube && (other_way.is_some() || app.youtube.prefers_ipv4());
+        let remembered = lookup.take();
+        let from_memory = remembered.is_some();
+        let outcome = download(handle, app, request, job, work, update, remembered, ipv4, &mut saved)
+            .await
+            .unwrap_or_else(|message| Outcome::Ended(Err(message)));
+        drop(slot);
+        let message = match (outcome, other_way.take()) {
+            (Outcome::Refused(message), _) => message,
+            (Outcome::Ended(Err(_)), Some(message)) if no_connection(&update.detail) => message,
+            // The remembered details may just be stale, so look the link up again.
+            (Outcome::Ended(Err(_)), _) if from_memory => continue,
+            (Outcome::Ended(result), _) => {
+                if youtube && result == Ok(true) {
+                    app.youtube.answered(ipv4);
+                }
+                return result;
+            }
+        };
+        if !recovered {
+            recovered = true;
+            let handle = handle.clone();
+            // On its own, so cancelling can't stop an engine update halfway.
+            let task = tauri::async_runtime::spawn(async move { recover(&handle.state::<App>()).await });
+            let again = tokio::select! {
+                again = task => again.unwrap_or(false),
+                _ = job.cancel.notified() => return Ok(false),
+            };
+            if again {
+                other_way = Some(message);
+                continue;
+            }
+        }
+        app.youtube.block();
+        if waits == WAITS {
+            return Err(message);
+        }
+        if waits == 0 {
+            problems::note_with("Downloading", &message, &update.detail, "Waiting to try again");
+        }
+        waits += 1;
+    }
+}
+
+enum Outcome {
+    Ended(Result<bool, String>),
+    /// YouTube refuses this network, so asking on would only make it worse.
+    Refused(String),
+}
+
+/// Runs yt-dlp once.
+#[allow(clippy::too_many_arguments)]
+async fn download(
+    handle: &AppHandle,
+    app: &App,
+    request: &Request,
+    job: &Job,
+    work: &Path,
+    update: &mut Update,
+    lookup: Option<Vec<u8>>,
+    ipv4: bool,
+    saved: &mut usize,
+) -> Result<Outcome, String> {
+    let youtube = is_youtube(&request.url);
     let _engine = app.engine_use.read().await;
     update.state = "starting";
     emit(handle, update);
@@ -344,6 +443,9 @@ async fn run(
     let mut command = app.ytdlp();
     let folder = request.playlist && app.settings().playlist_folder;
     command.args(arguments(&request.output, request.playlist, folder)).arg("--paths").arg(work);
+    if ipv4 {
+        command.arg("--force-ipv4");
+    }
     if request.speed_limit > 0 {
         // The limit applies to each connection, so use just one to keep it exact.
         command.args(["--limit-rate", &format!("{}M", request.speed_limit), "--concurrent-fragments", "1"]);
@@ -353,9 +455,17 @@ async fn run(
         if let Some(items) = &request.items {
             command.arg("--playlist-items").arg(ranges(items));
         }
+        if youtube {
+            // A long list without pauses is what gets a network refused.
+            command.args(["--sleep-requests", "0.75", "--sleep-interval", "2", "--max-sleep-interval", "4"]);
+        }
     }
+    let known = work.join("lookup.json");
+    match lookup {
+        Some(json) if tokio::fs::write(&known, &json).await.is_ok() => command.arg("--load-info-json").arg(&known),
+        _ => command.args(["--", &request.url]),
+    };
     let mut child = command
-        .args(["--", &request.url])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true)
@@ -370,7 +480,7 @@ async fn run(
 
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
-    let mut saved = 0usize;
+    let mut refusal = None;
     let mut last = Instant::now() - Duration::from_secs(1);
     loop {
         let line = tokio::select! {
@@ -380,7 +490,7 @@ async fn run(
                     let _ = tokio::task::spawn_blocking(move || kill_tree(pid).status()).await;
                 }
                 let _ = child.wait().await;
-                return Ok(false);
+                return Ok(Outcome::Ended(Ok(false)));
             }
         };
         let Some(line) = line else { break };
@@ -417,7 +527,7 @@ async fn run(
                 .map_err(|e| e.to_string())?;
             match moved {
                 Ok(path) => {
-                    saved += 1;
+                    *saved += 1;
                     let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
                     update.size = Some(update.size.unwrap_or(0) + size);
                     // For a playlist, point at its folder rather than one of its files.
@@ -429,6 +539,13 @@ async fn run(
                 }
             }
         } else if line.starts_with("ERROR:") {
+            if youtube && refusal.is_none() && refused(&line) {
+                refusal = Some(friendly_error(&line));
+                // The rest of a playlist would be refused too. Finished files are still read below.
+                if let Some(pid) = pid {
+                    let _ = tokio::task::spawn_blocking(move || kill_tree(pid).status()).await;
+                }
+            }
             errors.push(line);
         } else if line.starts_with("WARNING:") && warnings.len() < 5 {
             warnings.push(line);
@@ -442,11 +559,13 @@ async fn run(
         warnings.push(format!("Exit code {code}"));
     }
     update.detail = warnings.join("\n");
-    if saved > 0 || (request.playlist && status.success() && errors.is_empty()) {
-        Ok(true)
+    Ok(if let Some(message) = refusal {
+        Outcome::Refused(message)
+    } else if *saved > 0 || (request.playlist && status.success() && errors.is_empty()) {
+        Outcome::Ended(Ok(true))
     } else {
-        Err(friendly_error(errors.last().map_or("", String::as_str)))
-    }
+        Outcome::Ended(Err(friendly_error(errors.last().map_or("", String::as_str))))
+    })
 }
 
 pub async fn forward(source: Option<impl AsyncRead + Unpin>, sender: mpsc::UnboundedSender<String>) {

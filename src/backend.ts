@@ -16,6 +16,10 @@ const native = {
   engineReady: () => invoke<boolean>("engine_ready"),
   installEngine: () => invoke<void>("install_engine"),
   updateEngine: (force: boolean) => invoke<string>("update_engine", { force }),
+  engineVersion: () => invoke<string | null>("engine_version"),
+  /** When YouTube is refusing this network: until when it's best to leave it alone. */
+  youtubeWait: () => invoke<number | null>("youtube_wait"),
+  youtubeTryNow: () => invoke<void>("youtube_try_now"),
   fetchInfo: (url: string, playlist: boolean) => invoke<MediaInfo>("fetch_info", { url, playlist }),
   startDownload: (request: DownloadRequest) => invoke<void>("start_download", { request }),
   cancelDownload: (id: string) => invoke<void>("cancel_download", { id }),

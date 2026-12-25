@@ -1,4 +1,4 @@
-import { ArrowRight, Bug, X } from "lucide-react";
+import { ArrowRight, Bug, RotateCcw, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend";
@@ -8,6 +8,7 @@ import { AboutPage } from "./AboutPage";
 import { Controls } from "./Controls";
 import { useConvert } from "./convert";
 import { Changelog } from "./Changelog";
+import { Countdown } from "./Countdown";
 import { Decorations, isChristmas } from "./Christmas";
 import { ConvertPage } from "./ConvertPage";
 import { DownloadRow, isActive } from "./DownloadRow";
@@ -27,7 +28,7 @@ import type { AppUpdate, DownloadRequest, DownloadUpdate, Item, LoadedSettings, 
 type Lookup =
   | { state: "idle" }
   | { state: "loading" }
-  | { state: "error"; message: string; logged?: boolean }
+  | { state: "error"; message: string; logged?: boolean; until?: number | null }
   | { state: "ready"; url: string; info: MediaInfo; scope: "video" | "playlist" | null };
 
 const HISTORY_LIMIT = 100;
@@ -64,7 +65,7 @@ const add = (items: Item[], { request, update }: SessionDownload): Item[] =>
     ? items.map((i) => (i.id === request.id ? merge(i, update) : i))
     : [{ ...update, request, label: request.label }, ...items];
 
-const fresh = { state: "queued", percent: 0, speed: null, eta: null, item: null, items: null, path: null, size: null, skipped: 0, error: null } as const;
+const fresh = { state: "queued", percent: 0, speed: null, eta: null, item: null, items: null, path: null, size: null, skipped: 0, error: null, resumes: null } as const;
 
 export function App() {
   const [ready, setReady] = useState<boolean | null>(null);
@@ -211,7 +212,8 @@ export function App() {
       const scope = inPlaylist && single ? (whole ? "playlist" : "video") : null;
       setLookup({ state: "ready", url: url.href, info, scope });
     } catch (e) {
-      if (ticket === request.current) setLookup({ state: "error", message: errorText(e), logged: true });
+      const until = await backend.youtubeWait().catch(() => null);
+      if (ticket === request.current) setLookup({ state: "error", message: errorText(e), logged: true, until });
     }
   }, [quickStart]);
 
@@ -301,6 +303,7 @@ export function App() {
     void start(item.request);
   });
   const cancel = useStable((item: Item) => void backend.cancelDownload(item.id).catch(report));
+  const tryNow = useStable(() => void backend.youtubeTryNow().catch(report));
   const open = useStable((item: Item) => void backend.openFile(item.path!).catch(report));
   const reveal = useStable((item: Item) => void backend.showInFolder(item.path!).catch(report));
   const openPath = useStable((path: string) => void backend.openFile(path).catch(report));
@@ -366,6 +369,7 @@ export function App() {
     : lookup.state === "error" ? ["sad", "Oh no"]
     : lookup.state === "ready" ? ["happy", lookup.info.entries ? "A playlist! Which videos?" : "Found it! How do you want it?"]
     : cheering ? ["cheering", festive ? "Ho ho ho, all done!" : "All done!"]
+    : activeCount && items.every((i) => !isActive(i) || i.state === "waiting") ? ["thinking", "BMO is waiting for YouTube"]
     : activeCount ? ["busy", activeCount === 1 ? "BMO is downloading" : `BMO is downloading ${activeCount} things`]
     : ["happy", empty ? (festive ? "Merry Christmas! Give BMO a video!" : "Give BMO a video!") : "Got another one for BMO?"];
 
@@ -444,7 +448,13 @@ export function App() {
                 {lookup.state === "error" && (
                   <motion.div key="error" role="alert" className="problem" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
                     <p>{lookup.message}</p>
-                    {lookup.logged && <button className="report-this" onClick={openReport}><Bug size={18} /> Report this</button>}
+                    {lookup.until && <p className="wait">BMO already tried another way. Best to wait <Countdown until={lookup.until} onDone={() => setLookup((l) => (l.state === "error" ? { ...l, until: null } : l))} /></p>}
+                    {lookup.logged && (
+                      <div className="line">
+                        <button className="report-this" onClick={() => void look(link)}><RotateCcw size={18} /> Try again</button>
+                        <button className="report-this plain" onClick={openReport}><Bug size={18} /> Report this</button>
+                      </div>
+                    )}
                   </motion.div>
                 )}
                 {lookup.state === "ready" && (
@@ -475,6 +485,7 @@ export function App() {
                           item={item}
                           onCancel={cancel}
                           onRetry={retry}
+                          onTryNow={tryNow}
                           onRemove={removeOne}
                           onOpen={open}
                           onReveal={reveal}

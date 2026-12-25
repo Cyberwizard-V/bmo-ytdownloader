@@ -77,7 +77,7 @@ export interface DownloadRequest {
   thumbnail: string | null;
 }
 
-export type State = "queued" | "starting" | "downloading" | "processing" | "done" | "cancelled" | "error";
+export type State = "queued" | "waiting" | "starting" | "downloading" | "processing" | "done" | "cancelled" | "error";
 
 export interface DownloadUpdate {
   id: string;
@@ -94,6 +94,8 @@ export interface DownloadUpdate {
   size: number | null;
   skipped: number;
   error: string | null;
+  /** While waiting for YouTube: when it goes on by itself. */
+  resumes: number | null;
 }
 
 /** A download as the backend remembers it. */

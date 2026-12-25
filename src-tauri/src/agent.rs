@@ -184,6 +184,10 @@ async fn call_tool(handle: &AppHandle, name: &str, arguments: Value) -> Result<V
     match name {
         "get_info" => {
             let args: LookUp = read(arguments)?;
+            if let (true, Some(until)) = (crate::youtube::is_youtube(&args.url), app.youtube.until()) {
+                let minutes = until.saturating_duration_since(std::time::Instant::now()).as_secs() / 60 + 1;
+                return Err(format!("YouTube is refusing this network for now. Try again in {minutes} min."));
+            }
             let found = info::look_up(&app, &args.url, args.playlist).await?;
             serde_json::to_value(found).map_err(|e| e.to_string())
         }

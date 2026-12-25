@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { backend } from "./backend";
 import { isChristmas } from "./Christmas";
 import { AUDIO, QUALITIES, speedLabel, speedOptions } from "./formats";
 import { Choice, Select, Switch } from "./inputs";
@@ -26,6 +27,8 @@ export function SettingsPage(props: {
   onReport: () => void;
   onCopy: (text: string) => void;
 }) {
+  const [engine, setEngine] = useState<string | null>(null);
+  useEffect(() => void backend.engineVersion().then(setEngine, () => {}), []);
   const { settings: s, onChange } = props;
   const claudeCode = `claude mcp add --scope user bmo -- "${props.exe}" mcp`;
   const config = JSON.stringify({ mcpServers: { bmo: { command: props.exe, args: ["mcp"] } } }, null, 2);
@@ -125,7 +128,7 @@ export function SettingsPage(props: {
       <Group title="BMO">
         <Switch on={s.check_updates} onChange={(check_updates) => onChange({ check_updates })}>Look for a new BMO when it starts</Switch>
         <Switch on={s.boot_animation} onChange={(boot_animation) => onChange({ boot_animation })}>Play the wake-up animation</Switch>
-        <p className="group-note">Version {props.version}</p>
+        <p className="group-note">Version {props.version}{engine && `. Download engine: yt-dlp ${engine}. The green button updates both.`}</p>
       </Group>
     </motion.main>
   );
