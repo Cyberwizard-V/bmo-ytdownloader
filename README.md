@@ -32,13 +32,14 @@
 
 BMO also has feelings: the eyes follow your mouse, and the face changes when BMO is searching, downloading, done or stuck.
 
-## New in 0.3.1
+## New in 0.3.2
 
-- **Safer:** BMO only starts Windows' own system tools, hangs up on silent agent connections, and unpacks its tools with an updated library
-- **An installer that looks like BMO**, and an uninstaller that's sad to see you go
-- The old project name is gone. Your settings and tools move over by themselves
+- **Fewer "not a bot" errors.** BMO asks YouTube less, pauses between playlist videos and tries another way when it's refused. After that your download waits with a countdown and goes on by itself.
+- **An error log** that you can read and send when something goes wrong.
+- **A ? button** with everything that changed, version by version.
+- **Merry Christmas!** BMO dresses up from 24 to 26 December. You can turn it off in Settings.
 
-[Full release notes](docs/releases/v0.3.1.md)
+[Full release notes](docs/releases/v0.3.2.md)
 
 ## Get BMO
 
@@ -123,7 +124,7 @@ BMO looks for new releases by itself. When there is one, the green **Update** bu
 
 ## If something goes wrong
 
-**"YouTube wants proof that this network isn't a bot."** YouTube often shows this to VPN addresses. Turn the VPN off and try again, or wait a while.
+**"YouTube wants proof that this network isn't a bot."** YouTube often shows this to VPN addresses. BMO tries another way first, then waits with a countdown and tries again by itself. Turning off a VPN helps most: do that, then press **Try again**.
 
 **Downloads suddenly stopped working.** YouTube changes often. Press the green button to update the engine. BMO also checks by itself every few days.
 
@@ -156,6 +157,7 @@ Run the tests with `cargo test --manifest-path src-tauri/Cargo.toml`. If a build
 | `src-tauri/src/convert.rs` | Converting files with FFmpeg |
 | `src-tauri/src/settings.rs` | The settings file |
 | `src-tauri/src/updater.rs` | Updating BMO from GitHub releases |
+| `src-tauri/src/youtube.rs` | What to do when YouTube refuses this network |
 | `src-tauri/src/problems.rs` | The error log and problem reports |
 | `src-tauri/src/agent.rs` | The MCP server for AI agents |
 | `src-tauri/src/tether.rs` | Makes sure nothing keeps running after BMO closes |
