@@ -47,7 +47,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .window.close:hover { background: var(--red); color: #fff; }
 
 /* Screen */
-.screen { position: relative; flex: 1; min-height: 0; margin: 0 20px; display: flex; overflow: hidden; background: var(--screen); border: 4px solid var(--ink); border-radius: 30px; }
+.screen { position: relative; flex: 1; min-height: 0; margin: 0 20px; display: flex; overflow: clip; background: var(--screen); border: 4px solid var(--ink); border-radius: 30px; }
 .stage { flex: 1; min-width: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--body-dark) transparent; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 20px 28px; }
 .stage[data-empty] { justify-content: center; }
 .stage > * { width: 100%; max-width: 720px; flex: none; }
@@ -339,7 +339,8 @@ body:has(#boot:not(.done)) :is(.control, .slot, .dpad) { animation-play-state: p
 .hat { display: none; stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 100%; animation: hat-on 0.7s var(--spring); }
 .hat-red { fill: var(--red); }
 .hat-white { fill: #fff; }
-.decorations { position: absolute; inset: 0; pointer-events: none; }
+/* Clipped, or falling snow would make the screen scroll. */
+.decorations { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 .flake { position: absolute; top: -16px; aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgb(18 55 47 / 0.1); animation: fall linear infinite; }
 .snowpile { position: absolute; inset: auto 0 0; width: 100%; height: 30px; fill: #fff; }
 .lights { position: absolute; inset: 0 0 auto; display: flex; }
