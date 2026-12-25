@@ -23,7 +23,8 @@ const native = {
   openFile: (path: string) => invoke<void>("open_file", { path }),
   openLink: (link: Link) => invoke<void>("open_link", { link }),
   problemReport: () => invoke<string>("problem_report"),
-  sendReport: (text: string) => invoke<void>("send_report", { text }),
+  /** False when the form only holds part of it; the whole log is on the clipboard then. */
+  sendReport: (text: string) => invoke<boolean>("send_report", { text }),
   clearProblems: () => invoke<void>("clear_problems"),
   noteWindowProblem: (detail: string) => invoke<void>("note_window_problem", { detail }),
   showInFolder: (path: string) => invoke<void>("show_in_folder", { path }),

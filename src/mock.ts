@@ -10,17 +10,20 @@ const cancelled = new Set<string>();
 const settingsHandlers = new Set<(s: Settings) => void>();
 let settings: Settings = {
   dir: "C:\\Users\\you\\Downloads", kind: "video", res: 1080, audio: "mp3", quick: false, speed_limit: 0, parallel: 3,
-  playlist_folder: true, check_updates: true, boot_animation: true, agents: false, sound: true, sound_kind: "pop", volume: 60,
+  playlist_folder: true, check_updates: true, boot_animation: true, agents: false, christmas: true, sound: true, sound_kind: "pop", volume: 60,
 };
 let problems = `
 
-2026-12-24 10:12 UTC, BMO 0.3.2, Looking up a link, 3 times
+2026-12-25 10:12 UTC, BMO 0.3.2, Looking up a link, 3 times
   YouTube wants proof that this network isn't a bot. If you use a VPN, turn it off, or try again later.
+  YouTube, single video, exit code 1, after 4 s
   ERROR: [youtube] <video>: Sign in to confirm you're not a bot.
 
-2026-12-24 09:40 UTC, BMO 0.3.2, Converting to mp4
+2026-12-25 09:40 UTC, BMO 0.3.2, Converting to mp4
   BMO can't read this file. It may be damaged.
-  <path>: Invalid data found when processing input`;
+  From .avi (avi, video mpeg4, audio mp3), failed while converting at 34%
+  <path>: Invalid data found when processing input
+  Exit code 1`;
 const params = new URLSearchParams(location.search);
 
 const cover =
@@ -96,8 +99,8 @@ export const mock: Backend = {
   discardPartial: async () => {},
   openFile: async () => { throw "That file was moved or deleted."; },
   openLink: async () => {},
-  problemReport: async () => { await wait(300); return `BMO 0.3.2, yt-dlp 2026.12.12, Windows 11 (26100)${problems || "\n\nNo errors so far."}`; },
-  sendReport: async () => {},
+  problemReport: async () => { await wait(300); return `BMO 0.3.2 (installed), yt-dlp 2026.12.12, FFmpeg ok, Deno ok\nWindows 11 (26100), WebView2 143.0.3650.96\nSettings: 3 at once, full speed, quick download off, agents off${problems || "\n\nNo errors so far."}`; },
+  sendReport: async () => true,
   clearProblems: async () => { problems = ""; },
   noteWindowProblem: async () => {},
   showInFolder: async () => {},

@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
+import { isChristmas } from "./Christmas";
 import { AUDIO, QUALITIES, speedLabel, speedOptions } from "./formats";
 import { Choice, Select, Switch } from "./inputs";
 import { play, SOUNDS } from "./sound";
@@ -31,6 +32,12 @@ export function SettingsPage(props: {
 
   return (
     <motion.main className="stage settings" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.12 } }}>
+      {isChristmas() && (
+        <Group title="Merry Christmas!">
+          <Switch on={s.christmas} onChange={(christmas) => onChange({ christmas })} note="With a hat, lights and snow. This is only here from 24 to 26 December.">Dress BMO up for Christmas</Switch>
+        </Group>
+      )}
+
       <Group title="Save folder">
         <div className="line">
           <span className="path">{s.dir}</span>

@@ -47,10 +47,12 @@ pub async fn fetch_info(app: State<'_, App>, url: String, playlist: bool) -> Res
 
 pub async fn look_up(app: &App, url: &str, playlist: bool) -> Result<MediaInfo, String> {
     check_url(url)?;
+    let started = std::time::Instant::now();
+    let context = format!("{}, {}", problems::site(url), if playlist { "playlist" } else { "single video" });
     let _engine = app.engine_use.read().await;
     let child = app
         .ytdlp()
-        .args(["--dump-single-json", "--flat-playlist", "--no-warnings", "--format-sort"])
+        .args(["--dump-single-json", "--flat-playlist", "--format-sort"])
         .arg(format!("res,{STREAM_ORDER}"))
         .arg(if playlist { "--yes-playlist" } else { "--no-playlist" })
         .args(["--", url])
@@ -63,12 +65,15 @@ pub async fn look_up(app: &App, url: &str, playlist: bool) -> Result<MediaInfo, 
     let output = tokio::time::timeout(Duration::from_secs(90), child.wait_with_output())
         .await
         .map_err(|_| "This is taking too long. Check your connection and try again.")
-        .inspect_err(|e| problems::note(TASK, e, ""))?
+        .inspect_err(|e| problems::note_with(TASK, e, "Stopped after 90 seconds", &context))?
         .map_err(|e| e.to_string())?;
     if !output.status.success() {
         let raw = String::from_utf8_lossy(&output.stderr);
-        let message = friendly_error(&raw);
-        problems::note(TASK, &message, &raw);
+        // Warnings are only for the error log: they could be mistaken for the reason.
+        let errors: Vec<&str> = raw.lines().filter(|l| !l.starts_with("WARNING:")).collect();
+        let message = friendly_error(&errors.join("\n"));
+        let code = output.status.code().unwrap_or(-1);
+        problems::note_with(TASK, &message, &raw, &format!("{context}, exit code {code}, after {} s", started.elapsed().as_secs()));
         return Err(message);
     }
     let json: Value = serde_json::from_slice(&output.stdout).map_err(|_| "Couldn't read the video details. Try again.")?;

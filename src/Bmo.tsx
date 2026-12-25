@@ -41,6 +41,12 @@ export function Face({ mood }: { mood: Mood }) {
         </g>
       </motion.g>
       <motion.path className="mouth" initial={false} animate={{ d: MOUTHS[mood] }} transition={{ type: "spring", stiffness: 260, damping: 20 }} />
+      {/* Only shown at Christmas, by styles.css. */}
+      <g className="hat" transform="translate(0 -5)">
+        <path className="hat-red" d="M60 18C64 -14 88 -34 112 -32C136 -30 150 -14 154 2C144 -4 136 -6 128 -4C134 2 138 10 140 18Z" />
+        <circle className="hat-white" cx="155" cy="6" r="9" />
+        <rect className="hat-white" x="52" y="11" width="96" height="15" rx="7.500" />
+      </g>
     </svg>
   );
 }

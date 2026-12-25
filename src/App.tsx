@@ -8,6 +8,7 @@ import { AboutPage } from "./AboutPage";
 import { Controls } from "./Controls";
 import { useConvert } from "./convert";
 import { Changelog } from "./Changelog";
+import { Decorations, isChristmas } from "./Christmas";
 import { ConvertPage } from "./ConvertPage";
 import { DownloadRow, isActive } from "./DownloadRow";
 import { errorText, parseLink } from "./format";
@@ -160,6 +161,9 @@ export function App() {
   useEffect(() => {
     if (started) finishBoot(bootAnimation);
   }, [started, bootAnimation]);
+
+  const festive = isChristmas() && (settings?.christmas ?? false);
+  useEffect(() => void document.documentElement.toggleAttribute("data-christmas", festive), [festive]);
 
   const checkOnStart = started && settings?.check_updates;
   useEffect(() => {
@@ -361,14 +365,15 @@ export function App() {
     lookup.state === "loading" ? ["thinking", "BMO is looking"]
     : lookup.state === "error" ? ["sad", "Oh no"]
     : lookup.state === "ready" ? ["happy", lookup.info.entries ? "A playlist! Which videos?" : "Found it! How do you want it?"]
-    : cheering ? ["cheering", "All done!"]
+    : cheering ? ["cheering", festive ? "Ho ho ho, all done!" : "All done!"]
     : activeCount ? ["busy", activeCount === 1 ? "BMO is downloading" : `BMO is downloading ${activeCount} things`]
-    : ["happy", empty ? "Give BMO a video!" : "Got another one for BMO?"];
+    : ["happy", empty ? (festive ? "Merry Christmas! Give BMO a video!" : "Give BMO a video!") : "Got another one for BMO?"];
 
   return (
     <>
       <TitleBar tab={tab} onTab={ready ? setTab : undefined} onNews={() => setNews(true)} />
       <div className="screen">
+      {festive && <Decorations />}
       <AnimatePresence mode="wait">
         {ready === false && <Setup key="setup" onReady={() => setReady(true)} onReport={openReport} />}
         {ready && loaded && tab === "settings" && (
@@ -528,7 +533,7 @@ export function App() {
           </motion.div>
         )}
         {news && <Changelog key="news" version={loaded?.version} onClose={() => setNews(false)} />}
-        {reporting && <ReportDialog key="report" onClose={() => setReporting(false)} onError={report} onCopied={() => setToast("Copied.")} />}
+        {reporting && <ReportDialog key="report" onClose={() => setReporting(false)} onError={report} onCopied={setToast} />}
         {confirmQuit && (
           <motion.div key="quit" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.div

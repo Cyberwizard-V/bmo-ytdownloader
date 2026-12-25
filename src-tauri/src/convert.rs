@@ -92,6 +92,9 @@ pub struct Update {
     path: Option<PathBuf>,
     size: Option<u64>,
     error: Option<String>,
+    /// What kind of file it is, for the error log.
+    #[serde(skip)]
+    source: String,
     /// What FFmpeg itself said, for the error log.
     #[serde(skip)]
     detail: String,
@@ -258,7 +261,15 @@ pub fn start_convert(handle: AppHandle, request: Request) -> Result<(), String> 
             Ok(true) => update.state = "done",
             Ok(false) => update.state = "cancelled",
             Err(message) => {
-                problems::note(&format!("Converting to {}", request.format.extension()), &message, &update.detail);
+                let from = request.source.extension().unwrap_or_default().to_string_lossy();
+                let context = format!(
+                    "From .{from} ({}){}, failed while {} at {:.0}%",
+                    if update.source.is_empty() { "unreadable" } else { &update.source },
+                    if request.small { ", smaller file" } else { "" },
+                    update.state,
+                    update.percent.unwrap_or(0.0),
+                );
+                problems::note_with(&format!("Converting to {}", request.format.extension()), &message, &update.detail, &context);
                 update.state = "error";
                 update.error = Some(message);
             }
@@ -287,6 +298,7 @@ async fn run(
         return Err("That file was moved or deleted.".into());
     }
     let media = probe(app, &request.source).await?;
+    update.source = format!("{}, video {}, audio {}", media.container, media.video.as_deref().unwrap_or("none"), media.audio.join("+"));
     let arguments = arguments(&media, request.format, request.small)?;
     update.state = "converting";
     update.percent = media.duration.map(|_| 0.0);
@@ -348,8 +360,9 @@ async fn run(
         last_error = line;
     }
     if !status.success() {
-        update.detail = last_error;
-        return Err(explain(&update.detail));
+        let message = explain(&last_error);
+        update.detail = format!("{last_error}\nExit code {}", status.code().unwrap_or(-1));
+        return Err(message);
     }
 
     let dir = match &request.dir {

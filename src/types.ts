@@ -42,6 +42,8 @@ export interface Settings {
   check_updates: boolean;
   boot_animation: boolean;
   agents: boolean;
+  /** Dress up on the days of Christmas. */
+  christmas: boolean;
   /** Play something when a download or conversion is done. */
   sound: boolean;
   sound_kind: "pop" | "game" | "chime";

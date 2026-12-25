@@ -329,3 +329,26 @@ body:has(#boot:not(.done)) :is(.control, .slot, .dpad) { animation-play-state: p
 .about-card { gap: 8px; }
 .about-card p { max-width: 62ch; }
 .about-buttons { display: flex; flex-wrap: wrap; gap: 12px; padding: 6px 0; }
+
+/* Christmas */
+.hat { display: none; stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 100%; animation: hat-on 0.7s var(--spring); }
+.hat-red { fill: var(--red); }
+.hat-white { fill: #fff; }
+.decorations { position: absolute; inset: 0; pointer-events: none; }
+.flake { position: absolute; top: -16px; aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgb(18 55 47 / 0.1); animation: fall linear infinite; }
+.snowpile { position: absolute; inset: auto 0 0; width: 100%; height: 30px; fill: #fff; }
+.lights { position: absolute; inset: 0 0 auto; display: flex; }
+.lights svg { flex: 1; min-width: 0; stroke: var(--ink); stroke-width: 2; }
+.lights path { fill: none; }
+.lights ellipse { animation: twinkle 1.8s ease-in-out infinite; animation-delay: inherit; }
+[data-christmas] .hat { display: block; }
+[data-christmas] .face { margin-top: 38%; }
+[data-christmas] [data-empty] .face-frame { width: 190px; }
+[data-christmas] .stage[data-empty] { padding-bottom: 36px; }
+/* Keep what matters in front of the snow and clear of the lights. */
+[data-christmas] :is(.stage, .setup, .dropping) { position: relative; padding-top: 44px; }
+[data-christmas] .dropping { position: absolute; }
+@keyframes hat-on { from { transform: translateY(-60px) rotate(14deg); } }
+@keyframes fall { to { transform: translate(26px, 105vh); } }
+@keyframes twinkle { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .flake { display: none; } }

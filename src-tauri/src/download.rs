@@ -209,13 +209,26 @@ pub fn start(handle: &AppHandle, request: Request) -> Result<(), String> {
         let app = handle.state::<App>();
         emit(&handle, &update);
 
+        let started = Instant::now();
         let result = run(&handle, &app, &request, &job, &work, &mut update).await;
         update.speed = None;
         update.eta = None;
+        // Said before the state changes, so it tells which step failed.
+        let context = format!(
+            "{}, {}, {}, failed while {} at {:.0}%, after {} s{}{}",
+            problems::site(&request.url),
+            if request.playlist { "playlist" } else { "single video" },
+            request.output.label(),
+            update.state,
+            update.percent,
+            started.elapsed().as_secs(),
+            if request.speed_limit > 0 { format!(", limited to {} MB/s", request.speed_limit) } else { String::new() },
+            if update.skipped > 0 { format!(", {} errors", update.skipped) } else { String::new() },
+        );
         match result {
             Ok(true) => {
                 if update.skipped > 0 {
-                    problems::note("Downloading a playlist", "Some videos couldn't be downloaded.", &update.detail);
+                    problems::note_with("Downloading a playlist", "Some videos couldn't be downloaded.", &update.detail, &context);
                 }
                 update.state = "done";
                 update.percent = 100.0;
@@ -223,7 +236,7 @@ pub fn start(handle: &AppHandle, request: Request) -> Result<(), String> {
             }
             Ok(false) => update.state = "cancelled",
             Err(message) => {
-                problems::note("Downloading", &message, &update.detail);
+                problems::note_with("Downloading", &message, &update.detail, &context);
                 update.state = "error";
                 update.error = Some(message);
             }
@@ -356,6 +369,7 @@ async fn run(
     tokio::spawn(forward(child.stderr.take(), sender));
 
     let mut errors = Vec::new();
+    let mut warnings = Vec::new();
     let mut saved = 0usize;
     let mut last = Instant::now() - Duration::from_secs(1);
     loop {
@@ -416,12 +430,18 @@ async fn run(
             }
         } else if line.starts_with("ERROR:") {
             errors.push(line);
+        } else if line.starts_with("WARNING:") && warnings.len() < 5 {
+            warnings.push(line);
         }
     }
     let status = child.wait().await.map_err(|e| e.to_string())?;
 
     update.skipped = errors.len();
-    update.detail = errors[errors.len().saturating_sub(3)..].join("\n");
+    warnings.extend_from_slice(&errors[errors.len().saturating_sub(3)..]);
+    if let Some(code) = status.code() {
+        warnings.push(format!("Exit code {code}"));
+    }
+    update.detail = warnings.join("\n");
     if saved > 0 || (request.playlist && status.success() && errors.is_empty()) {
         Ok(true)
     } else {

@@ -39,6 +39,8 @@ pub struct Settings {
     pub check_updates: bool,
     pub boot_animation: bool,
     pub agents: bool,
+    /// Dress up on the days of Christmas.
+    pub christmas: bool,
     /// Play something when a download or conversion is done.
     pub sound: bool,
     pub sound_kind: Sound,
@@ -62,6 +64,7 @@ impl Default for Settings {
             check_updates: true,
             boot_animation: true,
             agents: false,
+            christmas: true,
             sound: true,
             sound_kind: Sound::Pop,
             volume: 60,
