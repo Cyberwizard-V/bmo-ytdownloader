@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Download, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef, type CSSProperties, type PointerEvent, type WheelEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type WheelEvent } from "react";
 import { Face, type Mood } from "./Bmo";
 import { CartridgeArt } from "./CartridgeArt";
 import { formatSize } from "./format";
@@ -27,36 +27,64 @@ export function PackSelect(props: {
   const packs = s.packs!;
   const percentOf = (pack: Pack | null) => (pack?.id ? s.progress[pack.id] : undefined);
   /** In the console: yours, and not on its way in or out. */
-  const isIn = (pack: Pack | null) => !!pack?.sounds.length && percentOf(pack) === undefined && s.removing !== pack.title;
+  const isIn = (pack: Pack | null) => !!pack?.sounds.length && percentOf(pack) === undefined && !s.removing.includes(pack.title);
   const plugged = isIn(front);
 
   // Only a cartridge that just became yours clicks into the slot, not every one you pass.
   const before = useRef<string[] | null>(null);
   useEffect(() => {
     if (front && plugged && before.current && !before.current.includes(front.title)) playUi("insert");
-    before.current = packs.filter(isIn).map((p) => p.title);
+    // One that couldn't be removed or completed was already yours.
+    before.current = packs.filter((p) => isIn(p) || (p.sounds.length && before.current?.includes(p.title))).map((p) => p.title);
   });
 
-  const step = useStable((by: number) => {
+  /** How far a cartridge is from the front. The row is a ring, so there's always a neighbor on both sides. */
+  const awayFrom = (front: number, i: number) => {
+    const away = (i - front + slots.length) % slots.length;
+    return away > slots.length / 2 ? away - slots.length : away;
+  };
+  // The rays turn along with every step.
+  const [way, setWay] = useState({ at, by: 0, turn: 0 });
+  if (way.at !== at) {
+    const by = awayFrom(way.at, at);
+    setWay({ at, by, turn: way.turn + by });
+  }
+
+  const menu = useRef<HTMLElement>(null);
+  const moved = () => {
     playUi("move");
+    // From far down in the list, you want to see what you're choosing.
+    menu.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  const step = useStable((by: number) => {
+    moved();
     props.onStep(by);
   });
   const pick = (title: string) => {
     if (title === slots[at]) return;
-    playUi("move");
+    moved();
     props.onPick(title);
   };
+  const mark = useRef<HTMLButtonElement>(null);
   const start = () => {
     if (!front) s.setMaking([]);
-    else if (!front.sounds.length && percentOf(front) === undefined) void s.install(front);
+    else if (!front.sounds.length && percentOf(front) === undefined) {
+      void s.install(front);
+      // Its button is about to go.
+      mark.current?.focus({ preventScroll: true });
+    }
   };
 
   useEffect(() => {
+    let stepped = 0;
     const onKey = (e: KeyboardEvent) => {
       const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
       if (!by || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
       if ((e.target as Element).closest?.("input, textarea, select, [contenteditable]") || document.querySelector(".scrim")) return;
       e.preventDefault();
+      // Holding the key walks along the row at a pace you can follow.
+      if (e.repeat && e.timeStamp - stepped < 160) return;
+      stepped = e.timeStamp;
       step(by);
     };
     window.addEventListener("keydown", onKey);
@@ -64,16 +92,21 @@ export function PackSelect(props: {
   }, [step]);
 
   // Swiping over the row, with a finger, the mouse or a trackpad.
-  const from = useRef<number | null>(null);
   const swiped = useRef(false);
   const swipe = {
-    onPointerDown: (e: PointerEvent) => { from.current = e.clientX; swiped.current = false; },
-    onPointerUp: (e: PointerEvent) => {
-      const moved = e.clientX - (from.current ?? e.clientX);
-      from.current = null;
-      if (Math.abs(moved) < 40) return;
-      swiped.current = true;
-      step(moved < 0 ? 1 : -1);
+    onPointerDown: (e: PointerEvent) => {
+      const from = e.clientX;
+      swiped.current = false;
+      // On the window, because you may let go anywhere.
+      const end = (e: globalThis.PointerEvent) => {
+        window.removeEventListener("pointerup", end);
+        window.removeEventListener("pointercancel", end);
+        if (e.type === "pointercancel" || Math.abs(e.clientX - from) < 40) return;
+        swiped.current = true;
+        step(e.clientX < from ? 1 : -1);
+      };
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
     },
   };
   const wheel = useRef({ sum: 0, last: 0, used: false });
@@ -92,30 +125,33 @@ export function PackSelect(props: {
   const percent = percentOf(front);
   const size = front && formatSize(front.bytes);
   return (
-    <section className="menu" aria-label="Choose a pack" data-in={plugged || undefined} style={{ "--glow": colorOf(front) } as CSSProperties}>
+    <section ref={menu} className="menu" aria-label="Choose a pack" data-in={plugged || undefined} style={{ "--glow": colorOf(front), "--turn": -way.turn } as CSSProperties}>
       <header className="menu-top">
         <span className="menu-face"><Face mood={props.mood} /></span>
         <h1 role="status">{props.line}</h1>
         <span className="menu-count" aria-hidden>Select <b key={at}>{at + 1}</b><i>/{slots.length}</i></span>
       </header>
 
+      <p className="only-heard" role="status">
+        {`${front ? front.title : "Your own pack"}, ${at + 1} of ${slots.length}${!front ? "" : percent !== undefined ? ", downloading" : front.sounds.length ? `, ${count(front.sounds.length)}` : ", not downloaded"}`}
+      </p>
+
       <div className="carts" onWheel={onWheel} {...swipe}>
         <div className="burst" aria-hidden><i /></div>
         <div className="deck-back" aria-hidden />
         {slots.map((title, i) => {
           const pack = packs[i] ?? null;
-          // The row is a ring, so there's always a neighbor on both sides.
-          let away = (i - at + slots.length) % slots.length;
-          if (away > slots.length / 2) away -= slots.length;
+          const away = awayFrom(at, i);
           const far = Math.abs(away);
           const isFront = far === 0;
           const got = percentOf(pack);
-          const leaving = pack !== null && s.removing === pack.title;
+          const leaving = pack !== null && s.removing.includes(pack.title);
           return (
             <div
               key={title}
               className="cart"
               data-front={isFront || undefined}
+              data-around={awayFrom((at - way.by + slots.length) % slots.length, i) - way.by !== away || undefined}
               data-away={far > 2 || far * 2 === slots.length || undefined}
               data-in={(isFront && plugged) || undefined}
               data-leaving={leaving || undefined}
@@ -163,7 +199,7 @@ export function PackSelect(props: {
           <p key={slots[at]} className="deck-about" title={front?.about}>{front ? front.about : "From sounds on your PC"}</p>
           {!front ? <button className="deck-go" data-new onClick={start}><Plus size={18} strokeWidth={3} /> Make one</button>
             : percent !== undefined ? <span className="deck-state">Downloading, {Math.floor(percent)}%</span>
-            : s.removing === front.title ? <span className="deck-state">Removing...</span>
+            : s.removing.includes(front.title) ? <span className="deck-state">Removing...</span>
             : front.sounds.length ? <span className="deck-state" data-ready><i className="deck-light" />{count(front.sounds.length)}, ready to drag</span>
             : <button className="deck-go" aria-label={`Get ${front.title}, ${size}`} onClick={start}><Download size={18} strokeWidth={3} /> Get, {size}</button>}
           <div className="deck-marks">
@@ -172,6 +208,7 @@ export function PackSelect(props: {
               return (
                 <button
                   key={title}
+                  ref={i === at ? mark : undefined}
                   className="deck-mark"
                   data-quiet
                   data-have={!!pack?.sounds.length || undefined}

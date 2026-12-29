@@ -129,6 +129,24 @@ export function App() {
     if (popups !== was.popups) playUi(popups > was.popups ? "open" : "close");
     else if (tab !== was.tab) playUi("tab");
   }, [tab, popups]);
+  // Behind a popup nothing can be reached. Afterwards you're back where you were.
+  const lastFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const onFocus = (e: FocusEvent) => { if (!(e.target as Element).closest(".scrim")) lastFocus.current = e.target as HTMLElement; };
+    window.addEventListener("focusin", onFocus);
+    return () => window.removeEventListener("focusin", onFocus);
+  }, []);
+  const covered = popups > 0;
+  useEffect(() => {
+    if (!covered) return;
+    const behind = document.querySelectorAll(".titlebar, .screen, .controls");
+    behind.forEach((e) => e.toggleAttribute("inert", true));
+    return () => {
+      behind.forEach((e) => e.toggleAttribute("inert", false));
+      const back = lastFocus.current?.isConnected ? lastFocus.current : document.querySelector<HTMLElement>(".deck-mark[aria-current]");
+      back?.focus({ preventScroll: true });
+    };
+  }, [covered]);
 
   // Progress ticks many times a second; only write history when a state changes.
   const signature = items.map((i) => i.id + i.state).join();
@@ -166,9 +184,12 @@ export function App() {
         if (u.state === "done") {
           setCheering(true);
           pop();
-        }
+        } else if (u.state === "error") playUi("error");
       }),
-      backend.onConvert((u) => void (u.state === "done" && pop())),
+      backend.onConvert((u) => {
+        if (u.state === "done") pop();
+        else if (u.state === "error") playUi("error");
+      }),
       backend.onDropped((paths) => addFiles(paths)),
       backend.onAdded((added) => setItems((all) => add(all, added))),
       backend.onSettings((settings) => setLoaded((l) => l && { ...l, settings })),
@@ -225,6 +246,7 @@ export function App() {
     const url = parseLink(text);
     const ticket = ++request.current;
     if (!url) {
+      playUi("error");
       setLookup({ state: "error", message: "That doesn't look like a link. Copy one from YouTube and paste it here." });
       return;
     }
@@ -243,7 +265,9 @@ export function App() {
       setLookup({ state: "ready", url: url.href, info, scope });
     } catch (e) {
       const until = await backend.youtubeWait().catch(() => null);
-      if (ticket === request.current) setLookup({ state: "error", message: errorText(e), logged: true, until });
+      if (ticket !== request.current) return;
+      playUi("error");
+      setLookup({ state: "error", message: errorText(e), logged: true, until });
     }
   }, [quickStart]);
 
@@ -327,6 +351,7 @@ export function App() {
       await backend.startDownload(request);
     } catch (e) {
       setItems((all) => all.map((i) => (i.id === request.id ? { ...i, state: "error", error: errorText(e) } : i)));
+      playUi("error");
     }
   };
 
@@ -349,7 +374,9 @@ export function App() {
   const removeOne = useStable((item: Item) => remove([item]));
   const changeNow = useStable((patch: Partial<Choice>) => setNow((n) => n && { ...n, ...patch }));
   const changeScope = useStable((whole: boolean) => {
-    if (lookup.state === "ready") void look(lookup.url, whole);
+    if (lookup.state !== "ready") return;
+    playUi("tap");
+    void look(lookup.url, whole);
   });
 
   const remove = (gone: Item[]) => {

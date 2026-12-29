@@ -23,39 +23,39 @@ struct Pack {
 
 /// The exact version of the packs, so they can't change behind BMO's back.
 const FROM: &str =
-    "https://raw.githubusercontent.com/Cyberwizard-V/bmo-ytdownloader/86820f579272ee5e237494aa22a4e8dbbdffb1a7/sounds";
+    "https://raw.githubusercontent.com/Cyberwizard-V/bmo-ytdownloader/ce82897bc185b85277bd87cdcd4c05ea3fc7da96/sounds";
 const PACKS: [Pack; 4] = [
     Pack {
         id: "memes",
         title: "Memes and comedy",
         about: "Boings, fails, cats and silly voices",
-        count: 68,
-        bytes: 18_948_476,
-        sha256: "62e0661e5fa5918fdcf11b684e75ea3cd11e264f2d7e3118e1777446b54ed9d9",
+        count: 66,
+        bytes: 20_607_677,
+        sha256: "584454c9a4a8da462d1b3a3d8b7f51c23de55c45cd9f755747f388fdd163eccb",
     },
     Pack {
         id: "editing",
         title: "Video editing",
         about: "Whooshes, booms, risers and pops",
         count: 62,
-        bytes: 12_064_394,
-        sha256: "572a9df00a4149c19f4d9edd65f0e45e82bf594735bd8940a7cc160dbaa2dc20",
+        bytes: 18_129_155,
+        sha256: "caa6d91386339a736fd081a85e60a89e186e989b051fcc0bec615db8008efe61",
     },
     Pack {
         id: "games",
         title: "Games and streams",
         about: "Coins, wins, lasers and an announcer",
-        count: 66,
-        bytes: 7_608_227,
-        sha256: "527a95d57ac84469069fe4a7b87bf13126338a2fc065b35175e95c61eaaa8e67",
+        count: 64,
+        bytes: 12_064_859,
+        sha256: "ecc7ae593ebc33867d6353327912a17208f312b265a7bf3639263a1b63f055c5",
     },
     Pack {
         id: "glorbi",
         title: "Glorbipack",
         about: "Inspired by GlorbiVT's sound picks",
-        count: 80,
-        bytes: 17_877_540,
-        sha256: "68ccc047297e36d4f3b99500dbaad60f50307ecde6f5358392c5baa6a90c66ab",
+        count: 76,
+        bytes: 20_259_380,
+        sha256: "49840d1d90c70ea26e5e8166e87db1142b5fe92917aced34074c9b3b641bc36b",
     },
 ];
 

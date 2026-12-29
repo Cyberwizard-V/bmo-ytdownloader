@@ -85,8 +85,8 @@ export function usePlayer(onError: (e: unknown) => void) {
   return { playing, play, stop, volume: muted ? 0 : volume, changeVolume, toggleMute };
 }
 
-/** The empty slot after the last pack, where you make your own. */
-export const NEW = "+";
+/** The empty slot after the last pack, where you make your own. No folder can be called this. */
+export const NEW = "/";
 
 /** Lives as long as the window, so a pack keeps installing while you look at another tab. */
 export function useSounds(onError: (e: unknown) => void) {
@@ -102,10 +102,15 @@ export function useSounds(onError: (e: unknown) => void) {
 
   /** The pack BMO asks about before it goes. */
   const [leaving, setLeaving] = useState<Pack | null>(null);
-  /** The title of the pack that's on its way out. */
-  const [removing, setRemoving] = useState<string | null>(null);
+  /** The titles of packs that are on their way out. */
+  const [removing, setRemoving] = useState<string[]>([]);
+  /** The packs couldn't be read. */
+  const [failed, setFailed] = useState(false);
 
-  const load = useCallback(() => backend.soundPacks().then(setPacks, onError), [onError]);
+  const load = useCallback(() => backend.soundPacks().then(
+    (packs) => { setPacks(packs); setFailed(false); },
+    (e) => { setFailed(true); onError(e); },
+  ), [onError]);
 
   useEffect(() => {
     const stop = backend.onPack(({ id, percent }) => setProgress((p) => (id in p ? { ...p, [id]: percent } : p)));
@@ -128,11 +133,11 @@ export function useSounds(onError: (e: unknown) => void) {
 
   /** True when it's gone. Part of it can be gone either way, so look again. */
   const remove = useCallback(async (pack: Pack) => {
-    setRemoving(pack.title);
+    setRemoving((all) => [...all, pack.title]);
     const gone = await backend.removePack(pack.title).then(() => true, (e) => { onError(e); return false; });
     await load();
     if (gone) playUi("remove");
-    setRemoving(null);
+    setRemoving((all) => all.filter((title) => title !== pack.title));
     return gone;
   }, [load, onError]);
 
@@ -149,8 +154,8 @@ export function useSounds(onError: (e: unknown) => void) {
   const make = useCallback(async (name: string, paths: string[], look: Look | null) => {
     try {
       const made = await backend.makePack(name, paths, look);
-      await load();
       setSelected(made.title);
+      await load();
       setMaking(null);
       return made;
     } catch (e) {
@@ -169,7 +174,7 @@ export function useSounds(onError: (e: unknown) => void) {
   const current = front?.sounds.length ? front : null;
   /** To the next or previous one, and around at the ends. */
   const step = (by: number) => setSelected(slots[(at + by + slots.length) % slots.length]);
-  return { packs, installed, slots, at, front, step, current, progress, leaving, setLeaving, removing, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
+  return { packs, failed, installed, slots, at, front, step, current, progress, leaving, setLeaving, removing, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
 }
 
 export type Sounds = ReturnType<typeof useSounds>;

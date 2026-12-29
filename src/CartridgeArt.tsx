@@ -64,12 +64,37 @@ const ha = (x: number, y: number, turn: number, size: number) => <g transform={`
   {["ink", "cream"].map((c) => <path key={c} className={`line ${c}`} strokeWidth={c === "ink" ? 9 : 4} d="M-11-7V7M-3-7V7M-11 0h8M3 7L7-7l4 14M4.5 2.500h5" />)}
 </g>;
 const coin = (x: number, y: number, r: number) => <><circle className="ink" cx={x + 1.5} cy={y + 2} r={r + 1.2} /><circle className="gold edge" cx={x} cy={y} r={r} /><path className="cream line" strokeWidth="2.5" strokeLinecap="round" d={`M${x} ${y - r * 0.4}v${r * 0.8}`} /></>;
-const planet = (x: number, y: number, r: number, color: string, ring?: boolean) => <g transform={`translate(${x} ${y}) rotate(-20)`}>
-  <circle className={`${color} edge`} r={r} />{ring && <path className="line ink" strokeWidth="2.5" strokeLinecap="round" d={`M${-r} -1C${-r * 2.4} 5 ${r * 2.4} 5 ${r}-1`} />}
-</g>;
 
-/** BMO's own packs: what is behind the icon, and the small things a tiny preview leaves out. */
-const SCENES: Record<string, [back: ReactNode, small: ReactNode]> = {
+/* GlorbiVT's green alien cat, with one floppy ear. */
+const HEAD = "M39 52C38 45 37 37 40 34C43 31 49 34 53 32C62 27.500 76 27.500 84 32C90 27 97 19 103 17C108 15.500 110 19 109 25C108 32 105 38 102.500 43C106 53 105 64 101 71C95 81 84 86 71 86C56 86 45 81 40 71C36.500 65 37.500 58 39 52z";
+const BODY = "M49 76C44 88 40 99 38 114H107C106 99 101 86 94 74z";
+const FEELERS = "M65 32C64.500 23 60 17 53 14M76 31.500C77 22 81 16 88 12.500";
+const BALLS = dot(50.5, 12.5, 5.6) + dot(90.5, 11, 5.6);
+const ALIEN = (
+  <>
+    <g className="cart-icon cart-hero"><g transform="translate(5.300 9) scale(.925)">
+    <g transform="translate(3 4)"><path className="drop" strokeWidth="9" d={HEAD+BODY+BALLS}/><path className="line ink" strokeWidth="12" strokeLinecap="round" d={FEELERS}/></g>
+    <path className="drop" strokeWidth="9.500" d={HEAD+BODY+BALLS}/><path className="line ink" strokeWidth="12.500" strokeLinecap="round" d={FEELERS}/>
+    <path className="sticker" strokeWidth="5.500" d={HEAD+BODY+BALLS}/><path className="line cream" strokeWidth="9" strokeLinecap="round" d={FEELERS}/>
+    <path className="line ink" strokeWidth="6.500" strokeLinecap="round" d={FEELERS}/><path className="line fur" strokeWidth="2.600" strokeLinecap="round" d={FEELERS}/>
+    <path className="fur edge" d={BALLS}/><path className="fur-dark edge" d={BODY}/><path className="fur" d="M56 84C60 87 82 87 87 84C88 92 86 97 82 104L78.500 99 75 108 71 101 66.500 108 63.500 99 60 103C56 97 55 91 56 84z"/>
+    <path className="fur edge" d={HEAD}/>
+    <path className="fur-dark" d="M103.500 21.500C99 24 94.500 29 91 34C95 36 98 38.500 100 41.500C103 36 105 29 105 23.500C105 21.500 104.500 21 103.500 21.500zM42 37.500C46 38 49 37 52 35.500C49 38.500 46 42 43 46C41.500 43 41 40 42 37.500z"/>
+    <path className="line fur-dark" strokeWidth="2.600" strokeLinecap="round" d="M63 34.500l1.500 6M70.500 33.500v7M78 35l-1.500 5.500"/>
+    <path className="fur-lite" d="M71 64C64 63 55.500 67 56 74C56.500 80 64 82 71 81.500C78 82 86 80 86.500 74C87 67 78 63 71 64z"/>
+    <path className="tongue edge" d="M64.500 73.500v5.500a6.300 6.300 0 0 0 12.600 0v-5.500z"/><path className="line ink" strokeWidth="1.600" strokeLinecap="round" d="M70.800 76v3.500"/>
+    <path className="line ink" strokeWidth="2.500" strokeLinecap="round" d="M60.500 72q5 4.500 10.300 0q5.300 4.500 10.300 0"/>
+    <path className="ink" d="M66.500 64.500q4.300-2 8.600 0q-.6 4.700-4.300 5.800q-3.700-1.100-4.300-5.800z"/>
+    <ellipse className="ink" cx="54" cy="53.500" rx="9" ry="8.600"/><ellipse className="ink" cx="88" cy="56.500" rx="9" ry="7.600" transform="rotate(8 88 56.500)"/>
+    <path className="cream" d={dot(51.5,50,2.7)+dot(55.6,54.8,1.3)+dot(85.2,53.3,2.7)+dot(89.6,57.6,1.3)}/>
+    <path className="line cream" strokeWidth="1.500" strokeLinecap="round" d="M51 70.500L37 67.500M51 74.500L39 76.500M91 71L104 67.500M91 75L102 77.500"/>
+    <path className="cream" d={dot(49,10.8,1.7)+dot(89,9.3,1.7)}/>
+    </g></g>
+  </>
+);
+
+/** BMO's own packs: what is behind the icon, the small things a tiny preview leaves out, and what replaces the icon. */
+const SCENES: Record<string, [back: ReactNode, small: ReactNode, instead?: ReactNode]> = {
   memes: [
     <><path className="lite" d={RAYS} /><path className="orange" d={spiky(14, 40, 51, 72, 58)} /><path className="pale edge" d={spiky(14, 39, 50, 70, 55)} /></>,
     <>{ha(24, 20, -16, 1)}{ha(117, 91, -12, 1)}{spring(120, 23, 28)}{spring(20, 87, 28)}</>,
@@ -92,17 +117,20 @@ const SCENES: Record<string, [back: ReactNode, small: ReactNode]> = {
       <path className="cream" d="M60 6h4v4h-4zM88 5h3v3h-3zM5 40h4v4H5zM131 44h4v4h-4zM40 10h3v3h-3z" /></>,
   ],
   glorbi: [
-    <><path className="deep" d="M0 0h140v110H0z" /><circle className="base" cx="70" cy="55" r="51" /><circle className="lite" cx="70" cy="55" r="41" /><path className="pink" d="M0 92q70-24 140 0v18H0z" />
-      <path className="deep" opacity=".35" d={dot(30, 98, 5) + dot(104, 95, 4) + dot(76, 103, 6)} /></>,
-    <>{planet(22, 23, 9, "gold", true)}{planet(119, 78, 7, "sky")}{planet(18, 72, 4.5, "pink")}
-      <path className="cream edge" d={twinkle(117, 23, 11) + twinkle(33, 88, 7)} /><path className="cream" d={dot(50, 9, 1.8) + dot(92, 8, 1.4) + dot(8, 48, 1.6) + dot(131, 46, 1.8) + dot(101, 101, 1.5)} /></>,
+    <><path className="night" d="M0 0h140v110H0z"/><circle className="glow1" cx="70" cy="52" r="62"/><circle className="glow2" cx="70" cy="54" r="46"/>
+    <path className="moon-dark" d="M0 86Q70 66 140 86V110H0z"/><path className="ink" d="M0 82Q70 62 140 82v3Q70 65 0 85z"/><path className="moon" d="M0 85Q70 65 140 85V96Q70 80 0 98z"/>
+    <path className="moon-dark" d="M10 87.500a8 2.600-8 1 0 16-2a8 2.600-8 1 0-16 2zM114 84a7 2.400 8 1 0 14 2a7 2.400 8 1 0-14-2z"/><path className="moon" d="M22 102a7 2.400 0 1 0 14 0a7 2.400 0 1 0-14 0zM112 100a9 3 0 1 0 18 0a9 3 0 1 0-18 0z"/></>,
+    <><g transform="translate(21 26) rotate(-20)"><circle className="gold edge" r="9.500"/><path className="line ink" strokeWidth="2.500" strokeLinecap="round" d="M-9.500-1C-23 5 23 5 9.500-1"/></g>
+    <g><circle className="sky edge" cx="121" cy="47" r="6.500"/><path className="cream" opacity=".7" d={dot(119,45,1.6)}/></g><circle className="pink edge" cx="17" cy="62" r="4.500"/>
+    <path className="cream edge" d={twinkle(121,20,10)}/><path className="cream" d={dot(36,11,1.7)+dot(70,7,1.5)+dot(8,44,1.5)+dot(27,49,1.3)+dot(132,33,1.6)+dot(110,62,1.4)+dot(10,9,1.3)+dot(131,66,1.7)}/></>,
+    ALIEN,
   ],
 };
 
 /** The picture on a cartridge's label. Fills its parent. */
 export const CartridgeArt = memo(function CartridgeArt({ id, look }: { id: string | null; look: Look | null }) {
   const { Icon, color } = lookOf(id, look);
-  const [back, small] = (id && SCENES[id]) || [(look && Object.hasOwn(PATTERNS, look.icon) && PATTERNS[look.icon]) || Waves, null];
+  const [back, small, instead] = (id && SCENES[id]) || [(look && Object.hasOwn(PATTERNS, look.icon) && PATTERNS[look.icon]) || Waves, null];
   const size = 58;
   const icon = (layer: string, strokeWidth: number) => <Icon className={layer} x={70 - size / 2} y={55 - size / 2} size={size} strokeWidth={strokeWidth} />;
   return (
@@ -110,10 +138,10 @@ export const CartridgeArt = memo(function CartridgeArt({ id, look }: { id: strin
       <svg viewBox="0 0 140 110" preserveAspectRatio="xMidYMid slice">
         {back}
         <g className="cart-small">{small}</g>
-        <g className="cart-icon">
+        {instead ?? <g className="cart-icon">
           <g transform="translate(3 4)">{icon("drop", 7.4)}</g>
           {icon("drop", 7.4)}{icon("sticker", 5.2)}{icon("front", 2.1)}
-        </g>
+        </g>}
       </svg>
     </span>
   );

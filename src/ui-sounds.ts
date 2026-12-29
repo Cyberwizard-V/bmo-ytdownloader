@@ -8,6 +8,8 @@ const VARIED = new Set<UiSound>(["move", "tap"]);
 const RESULT = new Set<UiSound>(["insert", "remove", "error"]);
 /** One action makes one sound. */
 const GAP = 60;
+/** When a whole list fails, once is enough. */
+const ERROR_GAP = 1500;
 const VOICES = 4;
 /** A sound that's still loading by then would come too late to belong to the click. */
 const LATE = 300;
@@ -26,6 +28,7 @@ let master: GainNode | undefined;
 let loading: Promise<unknown> | undefined;
 let idle: ReturnType<typeof setTimeout> | undefined;
 let last: { name: UiSound; at: number } | undefined;
+let failed = -ERROR_GAP;
 const buffers = new Map<UiSound, AudioBuffer>();
 const voices = new Set<Voice>();
 
@@ -89,6 +92,10 @@ export function playUi(name: UiSound) {
   const context = wake();
   if (!context) return;
   const at = performance.now();
+  if (name === "error") {
+    if (at - failed < ERROR_GAP) return;
+    failed = at;
+  }
   if (last && at - last.at < GAP) {
     if (!RESULT.has(name) || RESULT.has(last.name)) return;
     voices.forEach(cut);
@@ -116,7 +123,8 @@ export function listenForUi() {
     // Look now, because a click can disable or remove its own button. Play once React
     // is done with it, so a sound that says more, like a popup opening, goes first.
     const name = soundOf(e);
-    if (name) setTimeout(() => playUi(name));
+    const before = last;
+    if (name) setTimeout(() => { if (last === before) playUi(name); });
   };
   const listeners = { click: onUse, change: onUse, pointerdown: wake, keydown: wake };
   const names = Object.keys(listeners) as (keyof typeof listeners)[];

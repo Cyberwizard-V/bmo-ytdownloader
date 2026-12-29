@@ -34,3 +34,17 @@ button:hover .cart-icon { transform: rotate(-5deg) scale(1.06); }
   .cart-icon { transform: scale(1.24); }
   button:hover .cart-icon { transform: rotate(-5deg) scale(1.3); }
 }
+
+/* The Glorbipack: space, a moon, and its cat. */
+@container (max-width: 70px) { .cart-hero, button:hover .cart-hero { transform: scale(1.06); } }
+.cart-art .night { fill: #33246b; }
+.cart-art .glow1 { fill: #4b369a; }
+.cart-art .glow2 { fill: #7257cf; }
+.cart-art .moon { fill: #dcd9ee; }
+.cart-art .moon-dark { fill: #a9a4cc; }
+.cart-art .fur { fill: #5fd35a; }
+.cart-art .fur-dark { fill: #35a84a; }
+.cart-art .fur-lite { fill: #9beb82; }
+.cart-art .tongue { fill: #ff8fb8; }
+.cart-art .line.fur { fill: none; stroke: #5fd35a; }
+.cart-art .line.fur-dark { fill: none; stroke: #35a84a; }

@@ -3,6 +3,7 @@ import { backend } from "./backend";
 import { errorText } from "./format";
 import { useStable } from "./smooth";
 import type { ConvertFormat, ConvertState, ConvertUpdate, FoundFile } from "./types";
+import { playUi } from "./ui-sounds";
 
 export const FORMATS: { id: ConvertFormat; label: string; kind: "video" | "audio" }[] = [
   { id: "mp4", label: "MP4", kind: "video" },
@@ -117,6 +118,7 @@ export function useConvert(downloads: string, report: (error: unknown) => void) 
         await backend.startConvert({ id: item.id, source: item.path, format, small: small && hasSizes(format), dir: beside ? null : folder });
       } catch (e) {
         setItems((all) => all.map((i) => (i.id === item.id ? { ...i, state: "error", error: errorText(e) } : i)));
+        playUi("error");
       }
     }
   };

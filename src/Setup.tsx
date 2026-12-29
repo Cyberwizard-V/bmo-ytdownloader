@@ -6,6 +6,7 @@ import { backend } from "./backend";
 import { errorText, formatSize } from "./format";
 import { Liquid } from "./Liquid";
 import type { EngineProgress } from "./types";
+import { playUi } from "./ui-sounds";
 
 const TOOLS = [
   { name: "yt-dlp", role: "Finds and fetches videos" },
@@ -32,6 +33,7 @@ export function Setup({ onReady, onReport }: { onReady: () => void; onReport: ()
     } catch (e) {
       setError(errorText(e));
       setRunning(false);
+      playUi("error");
     }
   };
 

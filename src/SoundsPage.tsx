@@ -3,8 +3,9 @@ import { motion } from "motion/react";
 import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { backend } from "./backend";
 import type { Mood } from "./Bmo";
+import { CartridgeArt } from "./CartridgeArt";
 import { Choice } from "./inputs";
-import { COLORS, ICONS, lookOf, PLAIN } from "./looks";
+import { COLORS, ICONS, PLAIN } from "./looks";
 import { PackSelect } from "./PackSelect";
 import { useStable } from "./smooth";
 import { draggingOut, dragOut, usePlayer, type Sounds } from "./sounds";
@@ -26,12 +27,11 @@ function useEscape(close: () => void) {
 
 /** Pick an icon and a color, and see them on a cartridge right away. */
 function LookPicker({ look, name, onChange }: { look: Look; name: string; onChange: (look: Look) => void }) {
-  const { Icon, color } = lookOf(null, look);
   const group = useId();
   return (
     <div className="look">
-      <div className="look-preview" style={{ background: color }} aria-hidden>
-        <span className="pack-label"><Icon size={26} strokeWidth={2.4} /><b>{name.trim() || "Your pack"}</b></span>
+      <div className="look-preview" style={{ background: COLORS[look.color] }} aria-hidden>
+        <span><CartridgeArt id={null} look={look} /><b>{name.trim() || "Your pack"}</b></span>
       </div>
       <div className="look-options">
         <div role="radiogroup" aria-label="Icon">
@@ -162,6 +162,10 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
         />
       )}
 
+      {!s.packs && (s.failed
+        ? <div className="offer-pack"><p>BMO couldn't open your sounds.</p><button className="primary" onClick={() => void s.load()}>Try again</button></div>
+        : <p className="hint late">BMO is looking for your packs.</p>)}
+
       {s.packs && !installed.length && (
         <p className="hint">Packs are optional, so pick only what you like. Every sound in BMO's packs is free to use in your videos, no credit needed.</p>
       )}
@@ -270,7 +274,6 @@ export function PackDialog({ sounds: s, onError, onNote }: { sounds: Sounds; onE
 /** Asks before a pack goes. */
 export function RemoveDialog({ sounds: s, onNote }: { sounds: Sounds; onNote: (text: string) => void }) {
   const pack = s.leaving!;
-  const { Icon, color } = lookOf(pack.id, pack.look);
   const close = () => s.setLeaving(null);
   useEscape(close);
   const remove = () => {
@@ -281,7 +284,7 @@ export function RemoveDialog({ sounds: s, onNote }: { sounds: Sounds; onNote: (t
     <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.div className="card dialog pack-dialog" role="alertdialog" aria-label={`Remove ${pack.title}?`} initial={{ scale: 0.94 }} animate={{ scale: 1 }}>
         <div className="leaving">
-          <span className="leaving-icon" style={{ background: color }} aria-hidden><Icon size={28} strokeWidth={2.4} /></span>
+          <span className="leaving-icon"><CartridgeArt id={pack.id} look={pack.look} /></span>
           <h2>Remove {pack.title}?</h2>
         </div>
         <p>
