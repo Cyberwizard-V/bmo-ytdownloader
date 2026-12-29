@@ -124,16 +124,54 @@ fn open_file(handle: tauri::AppHandle, path: PathBuf) -> Result<(), String> {
     handle.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
 }
 
+const REPO: &str = "https://github.com/Cyberwizard-V/bmo-ytdownloader";
+
+/// The questions in the issue that proposes a public sound pack.
+const PACK_ISSUE: &str = "\
+**Name of the pack**
+{name}
+
+**Icon and color**
+{look}
+
+**What is it for?**
+<!-- For example memes, horror games or cooking videos -->
+
+
+**Download link**
+<!-- A zip on Google Drive, Dropbox or something like it -->
+
+
+**Who made the sounds, and may BMO share them?**
+<!-- Your own recordings are perfect. If someone else made them, link to the page that says they're free to share. \
+Clips from games, shows and songs can't be added. -->
+
+";
+
 /// Only these pages can be opened, whatever the window asks for.
 #[tauri::command]
 fn open_link(handle: tauri::AppHandle, link: &str) -> Result<(), String> {
-    let repo = "https://github.com/Cyberwizard-V/bmo-ytdownloader";
+    let repo = REPO;
     let url = match link {
         "idea" => format!("{repo}/issues/new?title=Idea%3A%20"),
         "code" => repo.into(),
         _ => return Err("BMO doesn't know that page.".into()),
     };
     handle.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// Opens the issue that proposes a pack for everybody, with what BMO already knows filled in.
+#[tauri::command]
+fn offer_pack(handle: tauri::AppHandle, name: &str, look: &str) -> Result<(), String> {
+    handle.opener().open_url(pack_issue(name, look)?, None::<&str>).map_err(|e| e.to_string())
+}
+
+fn pack_issue(name: &str, look: &str) -> Result<String, String> {
+    let short = |text: &str| text.chars().filter(|c| !c.is_control()).take(60).collect::<String>();
+    let (name, look) = (short(name), short(look));
+    let body = PACK_ISSUE.replace("{look}", &look).replace("{name}", &name);
+    let fields = [("title", format!("Sound pack: {name}")), ("body", body)];
+    tauri::Url::parse_with_params(&format!("{REPO}/issues/new"), fields).map(Into::into).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -210,6 +248,8 @@ pub fn run() {
             sounds::install_pack,
             sounds::make_pack,
             sounds::remove_pack,
+            sounds::style_pack,
+            offer_pack,
             sounds::open_sounds,
             sounds::read_sound,
             sounds::drag_sound,
@@ -240,6 +280,16 @@ mod tests {
         assert_eq!(friendly_error("ERROR: [youtube] x: Private video. Sign in"), "This video is private.");
         assert_eq!(friendly_error("WARNING: a\nERROR: Odd thing; please report this issue on ..."), "Odd thing");
         assert_eq!(friendly_error(""), "Something went wrong. Try again.");
+    }
+
+    #[test]
+    fn asks_for_everything_a_pack_needs() {
+        let url = pack_issue("My & pack", "Ghost, purple").unwrap();
+        assert!(url.starts_with("https://github.com/Cyberwizard-V/bmo-ytdownloader/issues/new?title=Sound+pack") && url.len() < 2000, "{url}");
+        let body = tauri::Url::parse(&url).unwrap().query_pairs().find(|(k, _)| k == "body").unwrap().1.into_owned();
+        for question in ["Name of the pack**\nMy & pack\n", "color**\nGhost, purple\n", "What is it for?", "Download link", "may BMO share them?"] {
+            assert!(body.contains(question), "{question}");
+        }
     }
 
     #[test]

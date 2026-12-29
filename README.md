@@ -33,13 +33,13 @@
 
 BMO also has feelings: the eyes follow your mouse, and the face changes when BMO is searching, downloading, done or stuck.
 
-## New in 0.4.0
+## New in 0.3.3
 
-- **Sound packs.** Three optional packs with 196 sounds for memes, editing and games, sorted into categories. All of them are free to use in your videos.
+- **Sound packs.** Four optional packs with 276 sounds for memes, editing and games, sorted into categories. All of them are free to use in your videos.
 - **Drag to your editor.** Click a sound to hear it, then drag it from BMO onto your timeline.
 - **Your own packs**, made from sounds on your PC.
 
-[Full release notes](docs/releases/v0.4.0.md)
+[Full release notes](docs/releases/v0.3.3.md)
 
 ## Get BMO
 

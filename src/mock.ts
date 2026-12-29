@@ -14,12 +14,12 @@ let settings: Settings = {
 };
 let problems = `
 
-2026-12-25 10:12 UTC, BMO 0.4.0, Looking up a link, 3 times
+2026-12-25 10:12 UTC, BMO 0.3.3, Looking up a link, 3 times
   YouTube wants proof that this network isn't a bot. If you use a VPN, turn it off, or try again later.
   YouTube, single video, exit code 1, after 4 s
   ERROR: [youtube] <video>: Sign in to confirm you're not a bot.
 
-2026-12-25 09:40 UTC, BMO 0.4.0, Converting to mp4
+2026-12-25 09:40 UTC, BMO 0.3.3, Converting to mp4
   BMO can't read this file. It may be damaged.
   From .avi (avi, video mpeg4, audio mp3), failed while converting at 34%
   <path>: Invalid data found when processing input
@@ -41,13 +41,16 @@ const fakeSounds = (pack: string, groups: Record<string, string[]>) =>
       shape: Array.from({ length: 28 }, (_, i) => Math.round(255 * Math.abs(Math.sin(i * (0.4 + ((n * 3 + g) % 7) / 9))) * (1 - i / (22 + ((n * 5) % 14))) ** 2)),
     })));
 const packs: (Pack & { inside: Pack["sounds"] })[] = [
-  { id: "memes", title: "Memes and comedy", about: "Boings, fails, cats and silly voices", count: 68, bytes: 18_840_814, sounds: [], inside: fakeSounds("Memes and comedy", {
+  { id: "memes", title: "Memes and comedy", about: "Boings, fails, cats and silly voices", count: 68, bytes: 18_840_814, look: null, sounds: [], inside: fakeSounds("Memes and comedy", {
     "Animals and bodies": ["Angry dog", "Burp", "Hungry cat", "Snore", "Tiny meow", "Trevor the cat"],
     Cartoon: ["Boing, short", "Boioioing", "Bonk", "Falling down the stairs", "Slide whistle down", "Slide whistle up", "Squeaky pop"],
     Punchlines: ["Ba dum tss", "Cheap fanfare", "Dramatic braam", "Drum roll", "Party horn fail", "Wah wah wah"],
   }) },
-  { id: "editing", title: "Video editing", about: "Whooshes, booms, risers and pops", count: 62, bytes: 11_954_146, sounds: [], inside: fakeSounds("Video editing", { Risers: ["Riser, 1 s", "Riser, 2 s"], Whooshes: ["Swish", "Whoosh, fast and hard", "Zip in"] }) },
-  { id: "games", title: "Games and streams", about: "Coins, wins, lasers and an announcer", count: 66, bytes: 7_374_701, sounds: [], inside: fakeSounds("Games and streams", { Announcer: ["Fight!", "Flawless victory"], "Coins and pickups": ["Coin", "Jackpot"] }) },
+  { id: "editing", title: "Video editing", about: "Whooshes, booms, risers and pops", count: 62, bytes: 11_954_146, look: null, sounds: [], inside: fakeSounds("Video editing", { Risers: ["Riser, 1 s", "Riser, 2 s"], Whooshes: ["Swish", "Whoosh, fast and hard", "Zip in"] }) },
+  { id: "games", title: "Games and streams", about: "Coins, wins, lasers and an announcer", count: 66, bytes: 7_374_701, look: null, sounds: [], inside: fakeSounds("Games and streams", { Announcer: ["Fight!", "Flawless victory"], "Coins and pickups": ["Coin", "Jackpot"] }) },
+  { id: "glorbi", title: "Glorbipack", about: "Inspired by GlorbiVT's sound picks", count: 80, bytes: 17_684_559, look: null, sounds: [], inside: fakeSounds("Glorbipack", {
+    "Adventure games": ["Chest opens", "Ghost train", "Portal", "Revive"], Memes: ["Deep boom with reverb", "Fart with reverb", "Meow meow", "Open up, it's the cops"], "Voices and reactions": ["Falling to doom", "Gasp", "Losing it"],
+  }) },
 ];
 /** A second of a falling tone as a WAV file. */
 function tone(): ArrayBuffer {
@@ -138,14 +141,14 @@ export const mock: Backend = {
   discardPartial: async () => {},
   openFile: async () => { throw "That file was moved or deleted."; },
   openLink: async () => {},
-  problemReport: async () => { await wait(300); return `BMO 0.4.0 (installed), yt-dlp 2026.12.12, FFmpeg ok, Deno ok\nWindows 11 (26100), WebView2 143.0.3650.96\nSettings: 3 at once, full speed, quick download off, agents off${problems || "\n\nNo errors so far."}`; },
+  problemReport: async () => { await wait(300); return `BMO 0.3.3 (installed), yt-dlp 2026.12.12, FFmpeg ok, Deno ok\nWindows 11 (26100), WebView2 143.0.3650.96\nSettings: 3 at once, full speed, quick download off, agents off${problems || "\n\nNo errors so far."}`; },
   sendReport: async () => true,
   clearProblems: async () => { problems = ""; },
   noteWindowProblem: async () => {},
   showInFolder: async () => {},
   onDownload: async (h) => { downloads.add(h); return () => downloads.delete(h); },
   onEngine: async (h) => { engines.add(h); return () => engines.delete(h); },
-  getSettings: async () => ({ settings, saved: true, version: "0.4.0", exe: "C:\\Apps\\BMO.exe" }),
+  getSettings: async () => ({ settings, saved: true, version: "0.3.3", exe: "C:\\Apps\\BMO.exe" }),
   saveSettings: async (next) => { settings = next; settingsHandlers.forEach((h) => h(next)); },
   onSettings: async (h) => { settingsHandlers.add(h); return () => settingsHandlers.delete(h); },
   sessionDownloads: async () => [],
@@ -189,14 +192,17 @@ export const mock: Backend = {
     pack.sounds = pack.inside;
   },
   onPack: async (h) => { packers.add(h); return () => packers.delete(h); },
-  makePack: async (name, paths) => {
+  makePack: async (name, paths, look) => {
     const added = fakeSounds(`${name} ${Date.now()}`, { "": paths.map((p) => p.split("\\").pop()!.replace(/\.\w+$/, "")) });
     const known = packs.find((p) => p.title === name);
     if (known) known.sounds = known.sounds.concat(added);
-    else packs.push({ id: null, title: name, about: "Your own pack", count: added.length, bytes: 0, sounds: added, inside: added });
+    else packs.push({ id: null, title: name, about: "Your own pack", count: added.length, bytes: 0, look, sounds: added, inside: added });
     return added.length;
   },
+  stylePack: async (title, look) => { packs.find((p) => p.title === title)!.look = look; },
+  offerPack: async (...offer) => { (window as unknown as { offered?: string[] }).offered = offer; },
   removePack: async (title) => {
+    if (params.has("locked")) throw '"Coin" is still open in another program, like your editor. Close it there and remove the pack again.';
     const at = packs.findIndex((p) => p.title === title);
     if (packs[at].id) packs[at].sounds = [];
     else packs.splice(at, 1);

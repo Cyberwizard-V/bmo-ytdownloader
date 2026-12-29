@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend";
-import type { Pack, Sound } from "./types";
+import type { Look, Pack, Sound } from "./types";
 
 /** True while a sound is being dragged out, so BMO doesn't offer to convert it when it passes over its own window. */
 export let draggingOut = false;
@@ -12,12 +12,30 @@ export function dragOut(sound: Sound) {
 }
 
 let context: AudioContext | undefined;
+let gain: GainNode | undefined;
+
+/** Loudness is felt in proportions, so squaring makes the slider feel even. */
+const loudness = (volume: number) => (volume / 100) ** 2;
+const storedVolume = () => {
+  const saved = Number(localStorage.getItem("sounds-volume") ?? 80);
+  return saved >= 0 && saved <= 100 ? saved : 80;
+};
 
 /** Plays one sound at a time. `playing` is its path, and `seconds` how long it takes. */
 export function usePlayer(onError: (e: unknown) => void) {
   const [playing, setPlaying] = useState<{ path: string; seconds: number } | null>(null);
   const source = useRef<AudioBufferSourceNode | null>(null);
   const turn = useRef(0);
+  const [volume, setVolume] = useState(storedVolume);
+  const [muted, setMuted] = useState(false);
+  const loud = useRef(0);
+  loud.current = muted ? 0 : loudness(volume);
+
+  // Also changes the sound that's playing right now.
+  useEffect(() => {
+    if (gain) gain.gain.value = loud.current;
+    localStorage.setItem("sounds-volume", String(volume));
+  }, [volume, muted]);
 
   const stop = useCallback(() => {
     turn.current++;
@@ -31,12 +49,17 @@ export function usePlayer(onError: (e: unknown) => void) {
     stop();
     const mine = turn.current;
     context ??= new AudioContext();
+    if (!gain) {
+      gain = new GainNode(context);
+      gain.connect(context.destination);
+    }
+    gain.gain.value = loud.current;
     void context.resume();
     try {
       const buffer = await context.decodeAudioData(await backend.readSound(path));
       if (mine !== turn.current) return;
       const node = new AudioBufferSourceNode(context, { buffer });
-      node.connect(new GainNode(context, { gain: 0.7 })).connect(context.destination);
+      node.connect(gain);
       node.onended = () => mine === turn.current && stop();
       node.start();
       source.current = node;
@@ -46,7 +69,17 @@ export function usePlayer(onError: (e: unknown) => void) {
     }
   }, [stop, onError]);
 
-  return { playing, play, stop };
+  const changeVolume = useCallback((volume: number) => {
+    setVolume(volume);
+    setMuted(false);
+  }, []);
+  const toggleMute = useCallback(() => {
+    // Unmuting at zero would still be silent.
+    if (!volume) changeVolume(80);
+    else setMuted((m) => !m);
+  }, [volume, changeVolume]);
+
+  return { playing, play, stop, volume: muted ? 0 : volume, changeVolume, toggleMute };
 }
 
 /** Lives as long as the window, so a pack keeps installing while you look at another tab. */
@@ -57,6 +90,9 @@ export function useSounds(onError: (e: unknown) => void) {
   const [progress, setProgress] = useState<Record<string, number>>({});
   /** Files waiting for a name in the "your own pack" dialog. */
   const [making, setMaking] = useState<string[] | null>(null);
+
+  /** The pack whose icon and color are being changed. */
+  const [styling, setStyling] = useState<Pack | null>(null);
 
   const load = useCallback(() => backend.soundPacks().then(setPacks, onError), [onError]);
 
@@ -78,11 +114,26 @@ export function useSounds(onError: (e: unknown) => void) {
     setProgress(({ [id]: _, ...rest }) => rest);
   }, [load, onError]);
 
-  const remove = useCallback((pack: Pack) => backend.removePack(pack.title).then(load, onError), [load, onError]);
+  /** True when it's gone. Part of it can be gone either way, so look again. */
+  const remove = useCallback(async (pack: Pack) => {
+    const gone = await backend.removePack(pack.title).then(() => true, (e) => { onError(e); return false; });
+    await load();
+    return gone;
+  }, [load, onError]);
 
-  const make = useCallback(async (name: string, paths: string[]) => {
+  const style = useCallback(async (pack: Pack, look: Look) => {
     try {
-      const count = await backend.makePack(name, paths);
+      await backend.stylePack(pack.title, look);
+      await load();
+      setStyling(null);
+    } catch (e) {
+      onError(e);
+    }
+  }, [load, onError]);
+
+  const make = useCallback(async (name: string, paths: string[], look: Look | null) => {
+    try {
+      const count = await backend.makePack(name, paths, look);
       await load();
       setSelected(name.trim());
       setMaking(null);
@@ -94,7 +145,7 @@ export function useSounds(onError: (e: unknown) => void) {
 
   const installed = packs?.filter((p) => p.sounds.length) ?? [];
   const current = installed.find((p) => p.title === selected) ?? installed[0] ?? null;
-  return { packs, installed, current, progress, making, load, select: setSelected, install, remove, make, setMaking };
+  return { packs, installed, current, progress, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
 }
 
 export type Sounds = ReturnType<typeof useSounds>;

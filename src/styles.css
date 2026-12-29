@@ -361,22 +361,22 @@ body:has(#boot:not(.done)) :is(.control, .slot, .dpad) { animation-play-state: p
 
 /* Sounds: every pack is a cartridge, and the one you're looking at is pushed into its slot. */
 .sounds > * { max-width: 940px; }
-.packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 14px 10px; }
 .pack-slot { position: relative; padding: 14px 6px 0; overflow: hidden; border-bottom: 12px solid var(--ink); border-radius: 0 0 10px 10px; }
-.pack { position: relative; display: flex; flex-direction: column; gap: 0; align-items: stretch; width: 100%; height: 190px; margin-bottom: -10px; padding: 14px 10px 20px; border: var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; overflow: hidden; background: var(--pack); transition: transform 0.55s var(--spring); }
+.pack { position: relative; display: flex; flex-direction: column; gap: 0; align-items: stretch; width: 100%; height: 206px; margin-bottom: -10px; padding: 14px 10px 20px; border: var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; overflow: hidden; background: var(--pack); }
+.pack-lift { position: relative; transition: transform 0.55s var(--spring); }
 .pack:disabled { opacity: 1; }
 .pack > :not(.vessel-fill) { position: relative; }
 /* The grip ridges of a real cartridge. */
-.pack::before { content: ""; position: relative; flex: none; width: 46%; height: 8px; margin: 0 auto 10px; border-block: 2.5px solid var(--ink); opacity: 0.75; }
-.pack[data-kind="memes"] { --pack: var(--yellow); }
-.pack[data-kind="editing"] { --pack: var(--blue); }
-.pack[data-kind="games"] { --pack: #f4879f; }
-.pack[data-kind="own"] { --pack: #7ed987; }
+.pack::before { content: ""; position: relative; flex: none; width: 46%; height: 8px; margin: 2px auto 12px; border-block: 2.5px solid var(--ink); opacity: 0.75; }
 .pack:not([data-installed]) { background: color-mix(in srgb, var(--pack, var(--paper)) 28%, var(--paper)); }
-.pack[data-kind="new"] { border-style: dashed; background: transparent; }
-.pack:hover:enabled { transform: translateY(-8px); }
-.pack[aria-pressed="true"] { transform: translateY(12px); }
-.pack[data-kind="new"] .pack-label { border-color: transparent; background: none; }
+.pack[data-new] { border-style: dashed; background: transparent; }
+.pack-lift:hover:not(:has(:disabled)) { transform: translateY(-8px); }
+.pack-lift[data-in] { transform: translateY(12px); }
+.pack-remove { position: absolute; top: 7px; right: 8px; height: 26px; min-width: 26px; padding: 0 5px; border-radius: 9px; font-size: 0.82rem; font-weight: 600; }
+.pack-remove:hover { background: var(--paper); }
+.pack-remove[data-sure] { border: 2px solid var(--ink); background: var(--red); color: #fff; }
+.pack[data-new] .pack-label { border-color: transparent; background: none; }
 .pack-label { flex: 1; display: grid; align-content: center; justify-items: center; gap: 2px; padding: 6px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper); line-height: 1.2; text-align: center; }
 .pack-label b { font-weight: 600; }
 .pack-label small { font-size: 0.82rem; color: var(--muted); text-wrap: balance; }
@@ -422,3 +422,20 @@ body:has(#boot:not(.done)) :is(.control, .slot, .dpad) { animation-play-state: p
 .chosen { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow: auto; scrollbar-width: thin; }
 .chosen li { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 12px; border-radius: 99px; background: var(--screen); font-size: 0.9rem; overflow-wrap: anywhere; }
 .chosen button { width: 24px; height: 24px; }
+.listen { gap: 6px; }
+.listen input { width: 120px; }
+.listen button { width: 36px; height: 36px; }
+.listen button:hover { background: var(--paper); }
+.offer-pack { display: grid; justify-items: center; gap: 10px; padding-top: 14px; }
+.look { display: flex; gap: 14px; align-items: center; }
+.look-preview { flex: none; display: flex; width: 116px; height: 116px; padding: 12px 10px; border: var(--line); border-radius: 18px; transition: background-color 0.2s; }
+.look-preview .pack-label { min-width: 0; }
+.look-preview b { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: 0.9rem; }
+.look-options { flex: 1; display: grid; gap: 10px; }
+.look-options > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.look-options button { width: 31px; height: 31px; border: 2.5px solid transparent; }
+.look-options button:hover { background: var(--screen); }
+.look-options [aria-checked="true"] { background: var(--yellow); border-color: var(--ink); }
+.look-options .swatch { width: 28px; height: 28px; border: 2.5px solid var(--ink); border-radius: 50%; }
+.look-options .swatch[aria-checked="true"] { box-shadow: 0 0 0 2.5px var(--paper), 0 0 0 5px var(--ink); }
+.look-options .swatch { margin: 2px 3px; }

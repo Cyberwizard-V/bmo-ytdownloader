@@ -3,7 +3,7 @@
 //! in BMO's own folder, because an editor keeps using the files after you drop them.
 
 use crate::{download::unused, engine, problems, App};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     fs::File,
     path::{Component, Path, PathBuf},
@@ -23,8 +23,8 @@ struct Pack {
 
 /// The exact version of the packs, so they can't change behind BMO's back.
 const FROM: &str =
-    "https://raw.githubusercontent.com/Cyberwizard-V/bmo-ytdownloader/8a40ce565ccb3b0b07772bb5ec057c6116bfa983/sounds";
-const PACKS: [Pack; 3] = [
+    "https://raw.githubusercontent.com/Cyberwizard-V/bmo-ytdownloader/5e36e90302a3955cb271c4248cefedb586c10032/sounds";
+const PACKS: [Pack; 4] = [
     Pack {
         id: "memes",
         title: "Memes and comedy",
@@ -49,6 +49,14 @@ const PACKS: [Pack; 3] = [
         bytes: 7_374_701,
         sha256: "227a745ad14fe12c630ae0db869a9e158d0928b823a7d203af29c35c1c1c2014",
     },
+    Pack {
+        id: "glorbi",
+        title: "Glorbipack",
+        about: "Inspired by GlorbiVT's sound picks",
+        count: 80,
+        bytes: 17_684_559,
+        sha256: "82893bcd5e3faac801b1291b2f3db8391681b7c163743330ec557b06dbc609dd",
+    },
 ];
 
 const AUDIO: [&str; 9] = ["wav", "mp3", "ogg", "flac", "m4a", "aac", "opus", "aif", "aiff"];
@@ -67,6 +75,35 @@ pub struct Sound {
     shape: Vec<u8>,
 }
 
+/// What someone picked for the cartridge of their own pack. Kept in the pack's folder.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+pub struct Look {
+    icon: String,
+    color: String,
+}
+
+impl Look {
+    const FILE: &str = "pack.json";
+
+    fn of(dir: &Path) -> Option<Look> {
+        let text = std::fs::read_to_string(dir.join(Look::FILE)).ok()?;
+        serde_json::from_str::<Look>(&text).ok().filter(Look::plain)
+    }
+
+    /// Both are single words that the window knows. The rest is nonsense from an edited file.
+    fn plain(&self) -> bool {
+        [&self.icon, &self.color].iter().all(|w| (1..=20).contains(&w.len()) && w.bytes().all(|b| b.is_ascii_lowercase()))
+    }
+
+    fn save(&self, dir: &Path) -> Result<(), String> {
+        if !self.plain() {
+            return Err("BMO doesn't know that icon or color.".into());
+        }
+        let text = serde_json::to_string(self).map_err(|e| e.to_string())?;
+        std::fs::write(dir.join(Look::FILE), text).map_err(|e| format!("Couldn't save the look of your pack: {e}"))
+    }
+}
+
 #[derive(Serialize)]
 pub struct Shelf {
     /// Set for the packs BMO can download.
@@ -75,6 +112,8 @@ pub struct Shelf {
     about: &'static str,
     count: usize,
     bytes: u64,
+    /// Only packs of your own have one.
+    look: Option<Look>,
     /// Empty when the pack isn't installed.
     sounds: Vec<Sound>,
 }
@@ -164,6 +203,7 @@ fn shelves(root: &Path) -> Vec<Shelf> {
         about: p.about,
         count: p.count,
         bytes: p.bytes,
+        look: None,
         sounds: sounds_in(&root.join(p.title)),
     });
     let own = inside(root).into_iter().filter(|p| p.is_dir()).filter_map(|dir| {
@@ -172,7 +212,8 @@ fn shelves(root: &Path) -> Vec<Shelf> {
             return None;
         }
         let sounds = sounds_in(&dir);
-        (!sounds.is_empty()).then(|| Shelf { id: None, title, about: "Your own pack", count: sounds.len(), bytes: 0, sounds })
+        let look = Look::of(&dir);
+        (!sounds.is_empty()).then(|| Shelf { id: None, title, about: "Your own pack", count: sounds.len(), bytes: 0, look, sounds })
     });
     known.chain(own).collect()
 }
@@ -238,9 +279,25 @@ fn folder_name(name: &str) -> Result<String, String> {
 /// Copies files, or everything in a folder, into a pack. An existing pack gets them added.
 /// Returns how many there were.
 #[tauri::command]
-pub async fn make_pack(handle: AppHandle, name: String, paths: Vec<PathBuf>) -> Result<usize, String> {
+pub async fn make_pack(handle: AppHandle, name: String, paths: Vec<PathBuf>, look: Option<Look>) -> Result<usize, String> {
     let target = root(&handle)?.join(folder_name(&name)?);
-    tokio::task::spawn_blocking(move || collect(&paths, &target)).await.map_err(|e| e.to_string())?
+    let made = tokio::task::spawn_blocking(move || {
+        let count = collect(&paths, &target)?;
+        look.map_or(Ok(()), |look| look.save(&target))?;
+        Ok(count)
+    });
+    made.await.map_err(|e| e.to_string())?
+}
+
+/// Finds a pack by its title. Only real folders in the sounds folder count.
+fn find_pack(root: &Path, title: &str) -> Result<PathBuf, String> {
+    let folder = inside(root).into_iter().find(|p| p.is_dir() && p.file_name().is_some_and(|n| n == title));
+    folder.ok_or("That pack is already gone.".into())
+}
+
+#[tauri::command]
+pub fn style_pack(handle: AppHandle, title: String, look: Look) -> Result<(), String> {
+    look.save(&find_pack(&root(&handle)?, &title)?)
 }
 
 fn collect(paths: &[PathBuf], target: &Path) -> Result<usize, String> {
@@ -266,13 +323,42 @@ fn collect(paths: &[PathBuf], target: &Path) -> Result<usize, String> {
 /// Moves a pack to the Recycle Bin, so sounds you added yourself are never lost.
 #[tauri::command]
 pub async fn remove_pack(handle: AppHandle, title: String) -> Result<(), String> {
-    let root = root(&handle)?;
-    let folder = inside(&root).into_iter().find(|p| p.is_dir() && p.file_name().is_some_and(|n| n == title.as_str()));
-    let folder = folder.ok_or("That pack is already gone.")?;
-    tokio::task::spawn_blocking(move || recycle(&folder)).await.map_err(|e| e.to_string())?
+    let folder = find_pack(&root(&handle)?, &title)?;
+    tokio::task::spawn_blocking(move || throw_away(&folder, recycle)).await.map_err(|e| e.to_string())?
 }
 
-fn recycle(path: &Path) -> Result<(), String> {
+/// One sound that's open in an editor keeps Windows from moving the whole folder.
+/// Then everything else goes, and you hear which sound is still in use.
+fn throw_away(folder: &Path, recycle: impl Fn(&Path) -> Result<(), i32>) -> Result<(), String> {
+    let Err(whole) = recycle(folder) else { return Ok(()) };
+    let mut stuck = Vec::new();
+    let mut codes = vec![whole];
+    for (_, sound) in audio_in(folder) {
+        if let Err(code) = recycle(&sound) {
+            codes.push(code);
+            stuck.push(sound.file_stem().unwrap_or_default().to_string_lossy().into_owned());
+        }
+    }
+    if stuck.is_empty() && recycle(folder).is_ok() {
+        return Ok(());
+    }
+    codes.dedup();
+    let message = match stuck.as_slice() {
+        // The folder itself is held, usually by a window that shows it. It's empty, so the pack is gone.
+        [] if audio_in(folder).is_empty() => return Ok(()),
+        [one] => format!("\"{one}\" is still open in another program, like your editor. Close it there and remove the pack again."),
+        [one, rest @ ..] => {
+            let more = rest.len();
+            format!("\"{one}\" and {more} more are still open in another program, like your editor. Close it and remove the pack again.")
+        }
+        [] => "Windows couldn't remove the pack. Close programs that use its sounds and try again.".into(),
+    };
+    problems::note("Removing a sound pack", &message, &format!("Windows said {codes:?}, {} stuck", stuck.len()));
+    Err(message)
+}
+
+/// The error is the code Windows gave.
+fn recycle(path: &Path) -> Result<(), i32> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::UI::Shell::*;
     // A list of paths, ended by an empty one.
@@ -285,7 +371,7 @@ fn recycle(path: &Path) -> Result<(), String> {
     if code == 0 && what.fAnyOperationsAborted == 0 {
         Ok(())
     } else {
-        Err("Windows couldn't remove the pack. Close programs that use its sounds and try again.".into())
+        Err(code)
     }
 }
 
@@ -385,6 +471,40 @@ mod tests {
         }
         assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0);
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_sound_in_use_doesnt_keep_the_rest() {
+        let root = folder("in-use");
+        let pack = root.join("Mine");
+        std::fs::create_dir_all(pack.join("Cats")).unwrap();
+        for file in ["a.wav", "b.wav", "Cats/meow.wav"] {
+            std::fs::write(pack.join(file), "x").unwrap();
+        }
+        // What Windows does while an editor has b.wav open.
+        let held = |path: &Path| match path {
+            p if p.ends_with("b.wav") || p.is_dir() => Err(32),
+            p => std::fs::remove_file(p).map_err(|_| 1),
+        };
+        let error = throw_away(&pack, held).unwrap_err();
+        assert!(error.starts_with("\"b\" is still open"), "{error}");
+        assert_eq!(audio_in(&pack).len(), 1);
+        throw_away(&pack, recycle).unwrap();
+        assert!(!pack.exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn looks_are_kept_and_checked() {
+        let dir = folder("look");
+        let look = |icon: &str, color: &str| Look { icon: icon.into(), color: color.into() };
+        assert_eq!(Look::of(&dir), None);
+        look("ghost", "purple").save(&dir).unwrap();
+        assert_eq!(Look::of(&dir), Some(look("ghost", "purple")));
+        assert!(look("ghost", "red;x").save(&dir).is_err() && look("", "red").save(&dir).is_err());
+        std::fs::write(dir.join(Look::FILE), "{\"icon\":\"<b>\",\"color\":\"red\"}").unwrap();
+        assert_eq!(Look::of(&dir), None);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

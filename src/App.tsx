@@ -22,7 +22,7 @@ import { SettingsPage } from "./SettingsPage";
 import { Setup } from "./Setup";
 import { useStable } from "./smooth";
 import { draggingOut, useSounds } from "./sounds";
-import { PackDialog, SoundsPage } from "./SoundsPage";
+import { LookDialog, PackDialog, SoundsPage } from "./SoundsPage";
 import { celebrate, play } from "./sound";
 import { TitleBar, type Tab } from "./TitleBar";
 import type { AppUpdate, DownloadRequest, DownloadUpdate, Item, LoadedSettings, MediaInfo, SessionDownload, Settings } from "./types";
@@ -557,6 +557,7 @@ export function App() {
           </motion.div>
         )}
         {sounds.making && <PackDialog key="pack" sounds={sounds} onError={report} onNote={setToast} />}
+        {sounds.styling && <LookDialog key="look" sounds={sounds} />}
         {news && <Changelog key="news" version={loaded?.version} onClose={() => setNews(false)} />}
         {reporting && <ReportDialog key="report" onClose={() => setReporting(false)} onError={report} onCopied={setToast} />}
         {confirmQuit && (

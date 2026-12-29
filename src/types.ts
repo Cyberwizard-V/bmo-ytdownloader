@@ -160,6 +160,12 @@ export interface Sound {
   shape: number[];
 }
 
+/** An icon and a color from `looks.ts`. */
+export interface Look {
+  icon: string;
+  color: string;
+}
+
 export interface Pack {
   /** Null for packs you made yourself. */
   id: string | null;
@@ -167,6 +173,7 @@ export interface Pack {
   about: string;
   count: number;
   bytes: number;
+  look: Look | null;
   /** Empty when it isn't installed. */
   sounds: Sound[];
 }
