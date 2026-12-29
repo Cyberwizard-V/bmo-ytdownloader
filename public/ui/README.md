@@ -6,7 +6,6 @@ Cut from free CC0 sound packs that people made in 2018 and 2021. No AI sounds. C
 | --- | --- | --- | --- |
 | move.wav | `100-CC0-SFX/plop_01.ogg` | rubberduck | CC0 1.0 |
 | tap.wav | `100-CC0-SFX/plop_02.ogg` | rubberduck | CC0 1.0 |
-| tab.wav | `100-CC0-SFX/wooden_03.ogg` | rubberduck | CC0 1.0 |
 | on.wav | `bb - Keyboard Sounds (Mar 2021)/Model D - Switch 2.wav`, second click | Ben Burnes | CC0 1.0 |
 | off.wav | `bb - Keyboard Sounds (Mar 2021)/Model D - Switch 2.wav`, first click, slower | Ben Burnes | CC0 1.0 |
 | insert.wav | `bb - Keyboard Sounds (Mar 2021)/Button - Push 4.wav`, then `bb - Toolbox Rummaging (Sept 2021)/Good Thunk.wav` with `bb - Pill Bottles (Jun 2021)/Cap Click 1.wav` | Ben Burnes | CC0 1.0 |

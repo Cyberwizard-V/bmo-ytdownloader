@@ -122,13 +122,11 @@ export function App() {
   }, [settings]);
   // Every popup in BMO. One that's fading out is still in the page, so its sound can't wait for that.
   const popups = [offer && newer, sounds.making, sounds.styling, sounds.leaving, news, reporting, confirmQuit].filter(Boolean).length;
-  const before = useRef({ tab, popups });
+  const before = useRef(popups);
   useEffect(() => {
-    const was = before.current;
-    before.current = { tab, popups };
-    if (popups !== was.popups) playUi(popups > was.popups ? "open" : "close");
-    else if (tab !== was.tab) playUi("tab");
-  }, [tab, popups]);
+    if (popups !== before.current) playUi(popups > before.current ? "open" : "close");
+    before.current = popups;
+  }, [popups]);
   // Behind a popup nothing can be reached. Afterwards you're back where you were.
   const lastFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {

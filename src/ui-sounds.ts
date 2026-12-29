@@ -1,7 +1,7 @@
 /** Short sounds for what you do in BMO. The recordings are in public/ui. */
-export type UiSound = "move" | "tap" | "tab" | "on" | "off" | "insert" | "remove" | "open" | "close" | "error";
+export type UiSound = "move" | "tap" | "on" | "off" | "insert" | "remove" | "open" | "close" | "error";
 
-const NAMES: UiSound[] = ["move", "tap", "tab", "on", "off", "insert", "remove", "open", "close", "error"];
+const NAMES: UiSound[] = ["move", "tap", "on", "off", "insert", "remove", "open", "close", "error"];
 /** You hear these a lot, and a slightly different pitch each time keeps them natural. */
 const VARIED = new Set<UiSound>(["move", "tap"]);
 /** Something really happened. These may cut off the sound of the click that caused it. */
@@ -117,7 +117,7 @@ function soundOf({ type, target }: Event): UiSound | undefined {
   if (target.type === "radio") return "tap";
 }
 
-/** Gives every button, link, switch and choice its sound. Tabs and popups get theirs in App, which knows when they change. */
+/** Gives every button, link, switch and choice its sound. Popups get theirs in App, which knows when they change. Tabs are silent. */
 export function listenForUi() {
   const onUse = (e: Event) => {
     // Look now, because a click can disable or remove its own button. Play once React
