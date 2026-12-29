@@ -5,12 +5,19 @@ The optional packs for BMO's **Sounds** tab. BMO downloads one only when you pre
 Every sound is free to use, change and share, also in videos that earn money, and needs no credit
 ([CC0](https://creativecommons.org/publicdomain/zero/1.0/) or the [Unlicense](https://unlicense.org)). They were
 collected by [Free SFX Library](https://github.com/Robj1925/free-sfx-library), which checked the license of each source.
-Silence was trimmed, and everything was brought to the same peak volume and saved as 48 kHz WAV. A few got extra reverb.
+Silence was trimmed, and everything was brought to the same peak volume and saved as 48 kHz WAV. A few got extra reverb or
+a fade.
 
-Only add sounds here when their maker allows sharing them. Clips from shows, games and songs don't belong here.
+The packs avoid AI-made sounds: we checked where each source got its sounds, and left out the sources that say they used AI
+or show clear signs of it. A few makers don't say how they made theirs.
 
-Thanks to Wyzowl, Soundza, Maximilian Feix, Kenney, Ben Burnes, MadameBerry, CaptSubtle, MissLav, The Motion Monkey,
-Team Forbidden (Warfork), Code for FUKUI, lavender.pet, Karoryfer Samples, Barty-Bart and everyone else who gave their sounds away.
+Only add sounds here when their maker allows sharing them and didn't make them with AI.
+Clips from shows, games and songs don't belong here.
+
+Thanks to Soundza, Ben Burnes, rubberduck, Kenney, The Motion Monkey, MadameBerry, CaptSubtle, MissLav, Team Forbidden
+(Warfork), Immorpher, Karoryfer Samples, Sam Gossner, Fugue State Audio, garsipal, Code for FUKUI, lavender.pet, Barty-Bart,
+the Freesound recordists qubodup, Xinematix, Halgrimm, Sky_Motion and cabled_mess, and everyone else who gave their sounds
+away.
 
 ## Memes and comedy
 
@@ -25,7 +32,7 @@ Team Forbidden (Warfork), Code for FUKUI, lavender.pet, Karoryfer Samples, Barty
 | Cheap fanfare | Punchlines | `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Fanfare.wav` |
 | Cheap fanfare, again | Punchlines | `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Fanfare (Reprisal).wav` |
 | Dramatic braam | Punchlines | `soundkit/sfx/aggressive-braam.wav` |
-| Jumpscare | Punchlines | `plinkfx/horror/jumpscare-1.wav` |
+| Scary hit | Punchlines | `barty-motion-graphics/riser/fs-396160-scary-hits-risers-002.ogg` |
 | Gong | Punchlines | `lavender-cc0-sounds/100-CC0-SFX/gong_01.ogg` |
 | The tiniest DJ | Punchlines | `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/The Tiniest DJ Performance.wav` |
 | Boioioing | Cartoon | `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Boyioioing 1.wav` |
@@ -36,9 +43,9 @@ Team Forbidden (Warfork), Code for FUKUI, lavender.pet, Karoryfer Samples, Barty
 | Wobbly fall | Cartoon | `lavender-cc0-sounds/bb - Slide Whistle (Aug 2021)/Wobble Fall.wav` |
 | Drunk whistle | Cartoon | `lavender-cc0-sounds/bb - Slide Whistle (Aug 2021)/Drunk 1.wav` |
 | Bouncing whistle | Cartoon | `lavender-cc0-sounds/bb - Slide Whistle (Aug 2021)/Bounce Up and Down.wav` |
-| Bonk | Cartoon | `plinkfx/hit/bonk-1.wav` |
-| Slap | Cartoon | `plinkfx/hit/slap-1.wav` |
-| Squish | Cartoon | `plinkfx/hit/squish-1.wav` |
+| Bonk | Cartoon | `stargate-sample-pack/sgossner/VCSO-2-CE/Percussion/LogDrumHi_MedM_v2_rr1_Sum.wav` |
+| Slap | Cartoon | `lavender-cc0-sounds/Micro Pack - CaptSubtle - Melon/Slap the Melon 2.wav` |
+| Squish | Cartoon | `lavender-cc0-sounds/40-cc0-water-splash-slime-sfx/slime_09.ogg` |
 | Balloon pop | Cartoon | `soundkit/sfx/cartoon-balloon-pop.wav` |
 | Wink | Cartoon | `soundkit/sfx/cartoon-wink-sparkle.wav` |
 | Squeaky pop | Cartoon | `soundkit/sfx/popping-squeak.wav` |
@@ -66,7 +73,6 @@ Team Forbidden (Warfork), Code for FUKUI, lavender.pet, Karoryfer Samples, Barty
 | Trevor the cat | Animals and bodies | `lavender-cc0-sounds/Micro Pack - Cat Meows/Cat Meows - Trevor.wav` |
 | Angry dog | Animals and bodies | `lavender-cc0-sounds/MissLavs Sounds/angerdog2.ogg` |
 | Bark | Animals and bodies | `lavender-cc0-sounds/80-CC0-creature-SFX/barking_01.ogg` |
-| Frog | Animals and bodies | `plinkfx/nature/frog-croak-1.wav` |
 | Burp | Animals and bodies | `lavender-cc0-sounds/80-CC0-creature-SFX/burp_01.ogg` |
 | Snore | Animals and bodies | `lavender-cc0-sounds/80-CC0-creature-SFX/snore.ogg` |
 | Cough | Animals and bodies | `lavender-cc0-sounds/80-CC0-creature-SFX/cough_03.ogg` |
@@ -74,83 +80,82 @@ Team Forbidden (Warfork), Code for FUKUI, lavender.pet, Karoryfer Samples, Barty
 | Cute creature | Animals and bodies | `lavender-cc0-sounds/80-CC0-creature-SFX/cute_03.ogg` |
 | What was that | Animals and bodies | `lavender-cc0-sounds/80-CC0-creature-SFX/weird_05.ogg` |
 | Toilet flush | Real life | `lavender-cc0-sounds/100-CC0-SFX/toilet_02.ogg` |
-| Car horn | Real life | `plinkfx/vehicle/car-horn-1.wav` |
-| Tires screech | Real life | `plinkfx/vehicle/tire-screech-1.wav` |
-| Car crash | Real life | `plinkfx/vehicle/car-crash-1.wav` |
+| Tires screech | Real life | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Vehicles/wav/Skid2.wav` |
+| Metal falls over | Real life | `lavender-cc0-sounds/100-CC0-wood-metal-SFX/metal_falling_01.ogg` |
 | Glass breaking | Real life | `lavender-cc0-sounds/75-cc0-breaking-falling-hit-sfx/bfh1_glass_breaking_01.ogg` |
 | Microwave ding | Real life | `soundkit/sfx/microwave-ding.wav` |
 | Toaster | Real life | `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Toaster 1.wav` |
-| Ka-ching | Real life | `sfx-kit/money/money-register.wav` |
+| Ka-ching | Real life | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Misc/wav/KerChing1.wav` |
 | Stadium crowd | Real life | `soundkit/sfx/stadium-crowd-applause.wav` |
 | Applause | Real life | `soundkit/sfx/crowd-clapping.wav` |
-| Siren | Real life | `plinkfx/alert/siren-1.wav` |
+| Alarm | Real life | `redeclipse-ambience/alarm.ogg` |
 
 ## Video editing
 
 | Sound | Category | Comes from |
 | --- | --- | --- |
-| Whoosh, fast and soft | Whooshes | `sfx-kit/whooshes/whoosh-fast-soft.wav` |
-| Whoosh, fast and hard | Whooshes | `sfx-kit/whooshes/whoosh-fast-hard.wav` |
-| Whoosh, medium and soft | Whooshes | `sfx-kit/whooshes/whoosh-medium-soft.wav` |
-| Whoosh, medium and hard | Whooshes | `sfx-kit/whooshes/whoosh-medium-hard.wav` |
-| Whoosh, slow and soft | Whooshes | `sfx-kit/whooshes/whoosh-slow-soft.wav` |
-| Whoosh, slow and hard | Whooshes | `sfx-kit/whooshes/whoosh-slow-hard.wav` |
-| Swish | Whooshes | `sfx-kit/swishes-and-zips/swish-hard.wav` |
-| Zip in | Whooshes | `sfx-kit/swishes-and-zips/zip-in-medium.wav` |
-| Zip out | Whooshes | `sfx-kit/swishes-and-zips/zip-out-medium.wav` |
-| Swipe | Whooshes | `sfx-kit/swipes/swipe-medium-soft.wav` |
-| Reverse whoosh, short | Whooshes | `sfx-kit/reverse-whooshes/reverse-whoosh-short-strong.wav` |
-| Reverse whoosh, long | Whooshes | `sfx-kit/reverse-whooshes/reverse-whoosh-long-strong.wav` |
-| Cinematic slam | Hits and booms | `sfx-kit/cinematic-hits/cinematic-slam-big.wav` |
-| Massive drum | Hits and booms | `sfx-kit/cinematic-hits/cinematic-drum-massive.wav` |
-| Metal hit | Hits and booms | `sfx-kit/cinematic-hits/cinematic-metal-big.wav` |
-| Thunder hit | Hits and booms | `sfx-kit/cinematic-hits/cinematic-thunder-big.wav` |
-| Boom | Hits and booms | `sfx-kit/booms-and-bass/boom-hit-strong.wav` |
-| Boom drop | Hits and booms | `sfx-kit/booms-and-bass/boom-drop-strong.wav` |
-| 808 bass | Hits and booms | `sfx-kit/booms-and-bass/bass-808-medium.wav` |
-| Sub drop | Hits and booms | `sfx-kit/booms-and-bass/bass-sub-drop-long.wav` |
-| Rumble | Hits and booms | `sfx-kit/booms-and-bass/bass-rumble-medium.wav` |
-| Heavy impact | Hits and booms | `sfx-kit/impacts/impact-heavy-hard.wav` |
-| Light impact | Hits and booms | `sfx-kit/impacts/impact-light-firm.wav` |
+| Whoosh, fast and soft | Whooshes | `soundkit/sfx/fast-cloth-whoosh.wav` |
+| Whoosh, fast and hard | Whooshes | `soundkit/sfx/bamboo-swing-transition.wav` |
+| Whoosh, medium and soft | Whooshes | `soundkit/sfx/high-whoosh-transition.wav` |
+| Whoosh, medium and hard | Whooshes | `soundkit/sfx/metal-skimmer-whoosh.wav` |
+| Whoosh, slow and soft | Whooshes | `barty-motion-graphics/whoosh/fs-169867-swoosh.ogg` |
+| Whoosh, slow and hard | Whooshes | `soundkit/sfx/sliding-trailer-whoosh.wav` |
+| Swish | Whooshes | `lavender-cc0-sounds/Micro Pack - Organic Wooshes/Classic Swish 1.wav` |
+| Space swoosh | Whooshes | `soundkit/sfx/space-swoosh.wav` |
+| Zip pop | Whooshes | `soundkit/sfx/cute-pop-up-zip.wav` |
+| Swipe | Whooshes | `soundkit/sfx/swipe-ui-transition.wav` |
+| Reverse whoosh, short | Whooshes | `soundkit/sfx/reverse-whoosh.wav` |
+| Reverse whoosh, long | Whooshes | `soundkit/sfx/reverse-reverbed-breath-whoosh.wav` |
+| Cinematic slam | Hits and booms | `soundkit/sfx/explosive-impact-whoosh.wav` |
+| Massive drum | Hits and booms | `stargate-sample-pack/sgossner/VCSL/Membranophones/Bass Drum 1/BDrumNew_hit_v7_rr1_Sum.wav` |
+| Metal hit | Hits and booms | `soundkit/sfx/metallic-grate-hit.wav` |
+| Thunder | Hits and booms | `stargate-sample-pack/fugue-state-audio/found-sounds/thunder.wav` |
+| Boom | Hits and booms | `soundkit/sfx/distant-bass-boom.wav` |
+| Boom drop | Hits and booms | `soundkit/sfx/muffled-sub-drop.wav` |
+| 808 bass | Hits and booms | `stargate-sample-pack/fugue-state-audio/drums/kicks/sdbkit-sub-a.wav` |
+| Sub drop | Hits and booms | `soundkit/sfx/cinematic-sub-drop.wav` |
+| Rumble | Hits and booms | `stargate-sample-pack/sgossner/VCSO-2-CE/Percussion/bassdrum_rub1_v1.wav` |
+| Heavy impact | Hits and booms | `soundkit/sfx/deep-bass-thump.wav` |
+| Light impact | Hits and booms | `lavender-cc0-sounds/bb - Toolbox Rummaging (Sept 2021)/Good Thunk.wav` |
 | Braam | Hits and booms | `soundkit/sfx/cinematic-braam.wav` |
-| Riser, 1 s | Risers | `sfx-kit/risers-and-fallers/riser-1s-strong.wav` |
-| Riser, 2 s | Risers | `sfx-kit/risers-and-fallers/riser-2s-strong.wav` |
-| Riser, 4 s | Risers | `sfx-kit/risers-and-fallers/riser-4s-strong.wav` |
-| Faller, 1 s | Risers | `sfx-kit/risers-and-fallers/faller-1s-strong.wav` |
-| Faller, 2 s | Risers | `sfx-kit/risers-and-fallers/faller-2s-strong.wav` |
+| Riser, short | Risers | `soundkit/sfx/fast-ascend-riser.wav` |
+| Riser, 2 s | Risers | `soundkit/sfx/cinematic-dramatic-film-riser.wav` |
+| Riser, 4 s | Risers | `soundkit/sfx/organic-noise-riser.wav` |
+| Guitar dive | Risers | `stargate-sample-pack/fugue-state-audio/guitar-fx/a-dive1.wav` |
+| Faller, long | Risers | `lavender-cc0-sounds/BB_2HTC Samples Vol 4 Addendum/Weird/2024-01-09 Emulsified - Downlifter Crash.wav` |
 | Strings riser | Risers | `soundkit/sfx/cinematic-strings-riser.wav` |
 | Reverse cymbal | Risers | `soundkit/sfx/reverse-cymbal-crash.wav` |
 | Orchestral tension | Risers | `soundkit/sfx/orchestral-tension-riser.wav` |
-| Pop, small | Pops and text | `sfx-kit/pops/pop-small-in.wav` |
-| Pop, medium | Pops and text | `sfx-kit/pops/pop-medium-in.wav` |
-| Bubble pop | Pops and text | `sfx-kit/pops/pop-large-bubble.wav` |
-| Poof | Pops and text | `sfx-kit/appear-and-vanish/appear-poof.wav` |
-| Typing, quick | Pops and text | `sfx-kit/keyboard/keyboard-typing-quick-medium.wav` |
-| Typing, steady | Pops and text | `sfx-kit/keyboard/keyboard-typing-steady-medium.wav` |
-| Enter key | Pops and text | `sfx-kit/keyboard/keyboard-return-firm.wav` |
-| Mouse click | Pops and text | `sfx-kit/interface/click-mouse-medium.wav` |
-| Marker line | Pops and text | `sfx-kit/writing-and-drawing/writing-marker-draw.wav` |
-| Counting up | Pops and text | `sfx-kit/data/data-countup-medium.wav` |
-| Number lands | Pops and text | `sfx-kit/data/data-number-land.wav` |
-| Glitch | Glitch and camera | `sfx-kit/digital/digital-glitch-clear.wav` |
-| Static | Glitch and camera | `sfx-kit/digital/digital-static.wav` |
-| Corrupted | Glitch and camera | `sfx-kit/digital/digital-corrupt.wav` |
-| Power down | Glitch and camera | `sfx-kit/digital/digital-power-down.wav` |
-| Power up | Glitch and camera | `sfx-kit/digital/digital-power-up.wav` |
+| Pop, small | Pops and text | `soundkit/sfx/short-pop.wav` |
+| Pop, medium | Pops and text | `soundkit/sfx/pop-lip-cork.wav` |
+| Bubble pop | Pops and text | `soundkit/sfx/low-bubble-pop.wav` |
+| Magic poof | Pops and text | `soundkit/sfx/magical-appearance-poof.wav` |
+| Typing, quick | Pops and text | `lavender-cc0-sounds/bb - Keyboard Sounds (Mar 2021)/Keyboard - Typing 1.wav` |
+| Typing, steady | Pops and text | `lavender-cc0-sounds/bb - Keyboard Sounds (Mar 2021)/Keyboard - Typing 2.wav` |
+| Space bar | Pops and text | `soundkit/sfx/space-bar-keystroke.wav` |
+| Mouse click | Pops and text | `soundkit/sfx/standard-mouse-click.wav` |
+| Marker line | Pops and text | `lavender-cc0-sounds/bb - Books Paper Writing (Jan 2021)/Thicc Tip Lines 1.wav` |
+| Data reveal | Pops and text | `barty-motion-graphics/typing/fs-511418-data-reveal-sound.ogg` |
+| Typewriter ding | Pops and text | `soundkit/sfx/typewriter-ding.wav` |
+| Glitch | Glitch and camera | `soundkit/sfx/stuttering-glitch.wav` |
+| Static | Glitch and camera | `soundkit/sfx/grimy-radio-static-texture.wav` |
+| Corrupted | Glitch and camera | `soundkit/sfx/mechanical-glitch-stutter.wav` |
+| Power down | Glitch and camera | `soundkit/sfx/power-down-sweep.wav` |
+| Power up | Glitch and camera | `soundkit/sfx/power-up-apply-chime.wav` |
 | Glitch transition | Glitch and camera | `soundkit/sfx/glitch-transition-fx.wav` |
 | Radio static | Glitch and camera | `soundkit/sfx/radio-static-transition.wav` |
 | Camera shutter | Glitch and camera | `soundkit/sfx/camera-shutter-snap.wav` |
 | Camera with flash | Glitch and camera | `soundkit/sfx/camera-shutter-flash.wav` |
-| Fast clock | Glitch and camera | `sfx-kit/time/time-clock-fast.wav` |
-| Countdown | Glitch and camera | `sfx-kit/time/time-countdown.wav` |
-| Sparkle | Sparkles and stings | `sfx-kit/shimmers/shimmer-short-sparkle.wav` |
-| Long shimmer | Sparkles and stings | `sfx-kit/shimmers/shimmer-long-bright.wav` |
-| Success | Sparkles and stings | `sfx-kit/notifications/notification-success-sparkle.wav` |
-| Error | Sparkles and stings | `sfx-kit/notifications/notification-error-clear.wav` |
-| Message received | Sparkles and stings | `sfx-kit/notifications/notification-message-in-clear.wav` |
-| Bold sting | Sparkles and stings | `sfx-kit/logo-stings/sting-bold-short.wav` |
-| Playful sting | Sparkles and stings | `sfx-kit/logo-stings/sting-playful-short.wav` |
-| Tech sting | Sparkles and stings | `sfx-kit/logo-stings/sting-tech-short.wav` |
+| Stopwatch | Glitch and camera | `lavender-cc0-sounds/BB_2HTC Samples Vol 4/Weird/2022-01-08 Slowly Being Erased - Stopwatch.wav` |
+| Countdown | Glitch and camera | `soundkit/sfx/countdown-beeper.wav` |
+| Sparkle | Sparkles and stings | `soundkit/sfx/sparkle-1.wav` |
+| Long shimmer | Sparkles and stings | `soundkit/sfx/magical-sparkle-shimmer.wav` |
+| Success | Sparkles and stings | `soundkit/sfx/glockenspiel-success-chime.wav` |
+| Error | Sparkles and stings | `soundkit/sfx/clean-digital-error.wav` |
+| Message received | Sparkles and stings | `soundkit/sfx/bright-notification-chime.wav` |
+| Bold sting | Sparkles and stings | `lavender-cc0-sounds/kenney_musicjingles/Audio/Hit jingles/jingles_HIT15.ogg` |
+| Playful sting | Sparkles and stings | `lavender-cc0-sounds/kenney_musicjingles/Audio/Pizzicato jingles/jingles_PIZZI07.ogg` |
+| Tech sting | Sparkles and stings | `soundkit/sfx/sci-fi-success-chime.wav` |
 
 ## Games and streams
 
@@ -170,58 +175,56 @@ Team Forbidden (Warfork), Code for FUKUI, lavender.pet, Karoryfer Samples, Barty
 | Loser | Announcer | `lavender-cc0-sounds/kenney_voiceoverfighter/Audio/loser.ogg` |
 | Game over | Announcer | `lavender-cc0-sounds/kenney_voiceoverfighter/Audio/game_over.ogg` |
 | Choose your character | Announcer | `lavender-cc0-sounds/kenney_voiceoverfighter/Audio/choose_your_character.ogg` |
-| Coin | Coins and pickups | `plinkfx/pickup/coin-1.wav` |
-| Double coin | Coins and pickups | `plinkfx/pickup/coin-double-1.wav` |
-| Bag of coins | Coins and pickups | `plinkfx/pickup/coin-bag-1.wav` |
-| Gem | Coins and pickups | `plinkfx/pickup/gem-1.wav` |
-| Heart | Coins and pickups | `plinkfx/pickup/heart-1.wav` |
-| Key | Coins and pickups | `plinkfx/pickup/key-1.wav` |
-| Rare loot | Coins and pickups | `plinkfx/pickup/loot-rare-1.wav` |
-| Drink a potion | Coins and pickups | `plinkfx/pickup/potion-drink-1.wav` |
-| XP orb | Coins and pickups | `plinkfx/pickup/xp-orb-1.wav` |
-| Jackpot | Coins and pickups | `plinkfx/card/jackpot-1.wav` |
-| Achievement | Wins and losses | `plinkfx/jingle/achievement-1.wav` |
-| Level complete | Wins and losses | `plinkfx/jingle/level-complete-1.wav` |
-| High score | Wins and losses | `plinkfx/jingle/highscore-1.wav` |
-| Secret found | Wins and losses | `plinkfx/jingle/secret-found-1.wav` |
-| Victory | Wins and losses | `plinkfx/jingle/victory-1.wav` |
-| Game over tune | Wins and losses | `plinkfx/jingle/game-over-1.wav` |
-| Lose | Wins and losses | `plinkfx/jingle/lose-1.wav` |
-| Boss intro | Wins and losses | `plinkfx/jingle/boss-intro-1.wav` |
-| Level up | Wins and losses | `plinkfx/powerup/level-up-1.wav` |
-| Extra life | Wins and losses | `plinkfx/powerup/extra-life-1.wav` |
+| Coin | Coins and pickups | `lavender-cc0-sounds/50-CC0-retro-synth-SFX/retro_coin_01.ogg` |
+| Coin 2 | Coins and pickups | `lavender-cc0-sounds/50-CC0-retro-synth-SFX/retro_coin_02.ogg` |
+| Bag of coins | Coins and pickups | `lavender-cc0-sounds/80-CC0-RPG-SFX/item_coins_04.ogg` |
+| Gem | Coins and pickups | `lavender-cc0-sounds/80-CC0-RPG-SFX/item_gem_04.ogg` |
+| Health pack | Coins and pickups | `lavender-cc0-sounds/warfork-cc0/sounds/items/health_25.ogg` |
+| Keys | Coins and pickups | `lavender-cc0-sounds/100-CC0-wood-metal-SFX/keys_05.ogg` |
+| Rare loot | Coins and pickups | `soundkit/sfx/fantasy-ui-chime.wav` |
+| Open a potion | Coins and pickups | `soundkit/sfx/magic-potion-cork-pop.wav` |
+| Power-up | Coins and pickups | `lavender-cc0-sounds/50-CC0-retro-synth-SFX/power_up_05.ogg` |
+| Poker chips | Coins and pickups | `lavender-cc0-sounds/kenney_casinoaudio/Audio/chipsHandle5.ogg` |
+| Achievement | Wins and losses | `soundkit/sfx/uplifting-success-stinger.wav` |
+| Level complete | Wins and losses | `soundkit/sfx/level-complete-stinger.wav` |
+| High score | Wins and losses | `soundkit/sfx/success-fanfare.wav` |
+| Secret found | Wins and losses | `soundkit/sfx/glockenspiel-chime.wav` |
+| Victory | Wins and losses | `soundkit/sfx/victory-fanfare-sting.wav` |
+| Game over, old arcade | Wins and losses | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Speech/wav/GameOver5.wav` |
+| Retro death | Wins and losses | `lavender-cc0-sounds/50-CC0-retro-synth-SFX/retro_die_03.ogg` |
+| War drum | Wins and losses | `stargate-sample-pack/karoryfer/percussion/medieval_drum_24.wav` |
+| Level up | Wins and losses | `soundkit/sfx/level-up-success-fanfare.wav` |
+| Extra life | Wins and losses | `lavender-cc0-sounds/50-CC0-retro-synth-SFX/power_up_01.ogg` |
 | Sax sting | Wins and losses | `lavender-cc0-sounds/kenney_musicjingles/Audio/Sax jingles/jingles_SAX07.ogg` |
 | 8-bit jingle | Wins and losses | `lavender-cc0-sounds/kenney_musicjingles/Audio/8-Bit jingles/jingles_NES00.ogg` |
-| Jump | Jumps and hits | `plinkfx/jump/jump-1.wav` |
-| Double jump | Jumps and hits | `plinkfx/jump/jump-double-1.wav` |
-| Land | Jumps and hits | `plinkfx/jump/land-1.wav` |
-| Fall | Jumps and hits | `plinkfx/jump/fall-whistle-1.wav` |
-| Critical hit | Jumps and hits | `plinkfx/hit/crit-1.wav` |
-| Punch | Jumps and hits | `plinkfx/hit/punch-1.wav` |
-| Sword clash | Jumps and hits | `plinkfx/hit/sword-clash-1.wav` |
-| Enemy dies | Jumps and hits | `plinkfx/hit/enemy-die-1.wav` |
-| Hurt | Jumps and hits | `plinkfx/hit/hurt-1.wav` |
-| Fireball | Jumps and hits | `plinkfx/magic/fireball-1.wav` |
-| Teleport | Jumps and hits | `plinkfx/magic/teleport-1.wav` |
-| Pew | Pew pew | `plinkfx/shoot/pew-1.wav` |
-| Laser | Pew pew | `plinkfx/shoot/laser-1.wav` |
-| Shotgun | Pew pew | `plinkfx/shoot/shotgun-1.wav` |
-| Reload | Pew pew | `plinkfx/shoot/reload-1.wav` |
-| Ricochet | Pew pew | `plinkfx/shoot/ricochet-1.wav` |
-| Explosion | Pew pew | `plinkfx/explosion/explosion-1.wav` |
-| Big explosion | Pew pew | `plinkfx/explosion/explosion-big-1.wav` |
-| Retro explosion | Pew pew | `plinkfx/explosion/explosion-retro-1.wav` |
-| Bomb fuse | Pew pew | `plinkfx/explosion/bomb-fuse-1.wav` |
-| Correct | Alerts | `plinkfx/alert/ding-correct-1.wav` |
-| Wrong | Alerts | `plinkfx/alert/buzzer-wrong-1.wav` |
-| Heartbeat | Alerts | `plinkfx/alert/heartbeat-1.wav` |
-| Low health | Alerts | `plinkfx/alert/low-health-1.wav` |
-| Countdown, go | Alerts | `plinkfx/alert/countdown-go-1.wav` |
-| New quest | Alerts | `plinkfx/alert/quest-new-1.wav` |
-| Radar ping | Alerts | `plinkfx/alert/radar-ping-1.wav` |
-| Notification | Alerts | `plinkfx/ui/notify-1.wav` |
-| Access denied | Alerts | `plinkfx/scifi/access-denied-1.wav` |
-| Access granted | Alerts | `plinkfx/scifi/access-granted-1.wav` |
+| Jump | Jumps and hits | `lavender-cc0-sounds/kenney_digitalaudio/Audio/phaseJump1.ogg` |
+| Double jump | Jumps and hits | `lavender-cc0-sounds/kenney_digitalaudio/Audio/phaseJump3.ogg` |
+| Land | Jumps and hits | `lavender-cc0-sounds/80-CC0-creature-sfx-2/stomp_01.ogg` |
+| Fall | Jumps and hits | `lavender-cc0-sounds/bb - Slide Whistle (Aug 2021)/Fast Drop 2.wav` |
+| Heavy hit | Jumps and hits | `lavender-cc0-sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_02.ogg` |
+| Punch | Jumps and hits | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Impact/wav/Impact1.wav` |
+| Sword clash | Jumps and hits | `stargate-sample-pack/karoryfer/percussion/sword.wav` |
+| Enemy dies | Jumps and hits | `lavender-cc0-sounds/80-CC0-RPG-SFX/creature_die_01.ogg` |
+| Hurt | Jumps and hits | `lavender-cc0-sounds/80-CC0-creature-SFX/hurt_03.ogg` |
+| Fireball | Jumps and hits | `lavender-cc0-sounds/80-CC0-RPG-SFX/spell_fire_04.ogg` |
+| Teleport | Jumps and hits | `lavender-cc0-sounds/50-cc0-sci-fi-sfx/teleport_02.ogg` |
+| Pew | Pew pew | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Guns/wav/SciFiGun9.wav` |
+| Laser | Pew pew | `lavender-cc0-sounds/50-CC0-retro-synth-SFX/synth_laser_01.ogg` |
+| Shotgun | Pew pew | `lavender-cc0-sounds/warfork-cc0/sounds/weapons/riotgun_fire_strong.ogg` |
+| Reload | Pew pew | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Guns/wav/Reload1.wav` |
+| Ricochet | Pew pew | `lavender-cc0-sounds/warfork-cc0/sounds/weapons/ric1.ogg` |
+| Explosion | Pew pew | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Explosions/wav/Explosion1.wav` |
+| Big explosion | Pew pew | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Explosions/wav/Explosion7.wav` |
+| Retro explosion | Pew pew | `lavender-cc0-sounds/50-CC0-retro-synth-SFX/retro_explosion_05.ogg` |
+| Firework | Pew pew | `lavender-cc0-sounds/25-CC0-bang-sfx/fw_04.ogg` |
+| Correct | Alerts | `soundkit/sfx/bright-bell-chime.wav` |
+| Wrong | Alerts | `soundkit/sfx/wrong-answer-buzzer-long.wav` |
+| Low health | Alerts | `lavender-cc0-sounds/30-cc0-sfx-loops/alarm_03.ogg` |
+| Go! | Alerts | `lavender-cc0-sounds/warfork-cc0/sounds/announcer/countdown/go01.ogg` |
+| New quest | Alerts | `soundkit/sfx/shimmering-harp-arpeggio.wav` |
+| Notification | Alerts | `soundkit/sfx/chime-notification.wav` |
+| Access denied | Alerts | `soundkit/sfx/incorrect-buzzer.wav` |
+| Access granted | Alerts | `soundkit/sfx/confirm-ui-chime.wav` |
 
 ## Glorbipack
 
@@ -229,8 +232,8 @@ Inspired by the kinds of sounds GlorbiVT likes to use. GlorbiVT didn't make them
 
 | Sound | Category | Comes from |
 | --- | --- | --- |
-| Deep boom | Memes | `sfx-kit/booms-and-bass/boom-hit-soft.wav` |
-| Deep boom with reverb | Memes | `sfx-kit/booms-and-bass/boom-hit-soft.wav` |
+| Deep boom | Memes | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Guns/wav/Bomb2.wav` |
+| Deep boom with reverb | Memes | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Guns/wav/Bomb2.wav` |
 | Farts | Memes | `lavender-cc0-sounds/BB_2HTC Samples Vol 4/Weird/2022-09-28 Two Prayers to the Wind Goddess - Farts.wav` |
 | Fart with reverb | Memes | `lavender-cc0-sounds/BB_2HTC Samples Vol 4/Weird/2022-09-28 Two Prayers to the Wind Goddess - More Fart.wav` |
 | Meow meow | Memes | `lavender-cc0-sounds/Micro Pack - MadameBerry - Stream Noises/Madameberry - Meow Meow.wav` |
@@ -254,38 +257,36 @@ Inspired by the kinds of sounds GlorbiVT likes to use. GlorbiVT didn't make them
 | Snore | Voices and reactions | `lavender-cc0-sounds/80-CC0-creature-sfx-2/snore_02.ogg` |
 | Nom | Voices and reactions | `lavender-cc0-sounds/80-CC0-creature-SFX/eat_03.ogg` |
 | Losing it | Voices and reactions | `lavender-cc0-sounds/Micro Pack - CaptSubtle - Melon/Voice - Ben Loses It.wav` |
-| Cartoon cat | Animals and toys | `plinkfx/creature/cat-meow-1.wav` |
-| Cartoon dog | Animals and toys | `plinkfx/creature/dog-bark-1.wav` |
-| Bird chirp | Animals and toys | `plinkfx/nature/bird-chirp-1.wav` |
+| Impatient cat | Animals and toys | `lavender-cc0-sounds/Micro Pack - Cat Meows/Cat Meows - Food Time 3.wav` |
+| Little bark | Animals and toys | `lavender-cc0-sounds/80-CC0-creature-SFX/barking_02.ogg` |
 | Little creature | Animals and toys | `lavender-cc0-sounds/80-CC0-creature-SFX/cute_05.ogg` |
 | Toy squeak | Animals and toys | `lavender-cc0-sounds/bb - Slide Whistle (Aug 2021)/Quick Low Squeak.wav` |
 | Bouncy ball | Animals and toys | `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Bouncy Ball 1.wav` |
 | Toy bricks fall | Animals and toys | `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Plastic Clatter 2.wav` |
-| Toy spring | Animals and toys | `sfx-kit/bounce-spin-zoom/move-spring.wav` |
-| Chest opens | Adventure games | `plinkfx/mechanic/chest-open-1.wav` |
-| Door opens | Adventure games | `plinkfx/mechanic/door-open-1.wav` |
-| Door closes | Adventure games | `plinkfx/mechanic/door-close-1.wav` |
-| Heavy door | Adventure games | `plinkfx/mechanic/door-heavy-1.wav` |
-| Portal | Adventure games | `plinkfx/magic/portal-1.wav` |
-| Revive | Adventure games | `plinkfx/powerup/heal-1.wav` |
-| Item unlocked | Adventure games | `plinkfx/powerup/unlock-1.wav` |
-| Zombie | Adventure games | `plinkfx/creature/zombie-groan-1.wav` |
-| Draw a sword | Adventure games | `plinkfx/hit/sword-draw-1.wav` |
-| Sword hit | Adventure games | `plinkfx/hit/sword-hit-1.wav` |
-| Creature dies | Adventure games | `plinkfx/creature/creature-die-1.wav` |
-| Crate breaks | Adventure games | `plinkfx/world/crate-break-1.wav` |
-| Cursed | Adventure games | `plinkfx/magic/curse-1.wav` |
+| Toy spring | Animals and toys | `lavender-cc0-sounds/100-CC0-wood-metal-SFX/metal_spring_01.ogg` |
+| Creaky hinge | Adventure games | `lavender-cc0-sounds/bb - Toolbox Rummaging (Sept 2021)/Metal Hinge 2.wav` |
+| Door opens | Adventure games | `lavender-cc0-sounds/kenney_rpgaudio/Audio/doorOpen_2.ogg` |
+| Door closes | Adventure games | `lavender-cc0-sounds/kenney_rpgaudio/Audio/doorClose_2.ogg` |
+| Heavy door | Adventure games | `lavender-cc0-sounds/100-CC0-wood-metal-SFX/metal_slam_01.ogg` |
+| Portal | Adventure games | `lavender-cc0-sounds/warfork-cc0/sounds/world/tele_in.ogg` |
+| Revive | Adventure games | `lavender-cc0-sounds/warfork-cc0/sounds/items/megahealth.ogg` |
+| Item unlocked | Adventure games | `lavender-cc0-sounds/100-CC0-wood-metal-SFX/lock_open_01.ogg` |
+| Zombie | Adventure games | `lavender-cc0-sounds/80-CC0-creature-sfx-2/monster_19.ogg` |
+| Draw a blade | Adventure games | `lavender-cc0-sounds/Micro Pack - Kitchen Knives/Big Knife - Unsheath 1.wav` |
+| Sword hit | Adventure games | `lavender-cc0-sounds/warfork-cc0/sounds/weapons/blade_hitwall1.ogg` |
+| Creature dies | Adventure games | `lavender-cc0-sounds/80-CC0-creature-sfx-2/die_04.ogg` |
+| Crate breaks | Adventure games | `lavender-cc0-sounds/100-CC0-wood-metal-SFX/wood_breaking_02.ogg` |
+| Eerie tone | Adventure games | `stargate-sample-pack/sgossner/VCSO-2-CE/Percussion/alien1_ff.wav` |
 | Ghost train | Adventure games | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Vehicles/wav/TrainWhistle1.wav` |
-| Punch, heavy | Hits and horror | `lavender-cc0-sounds/kenney_impactsounds/Audio/impactPunch_heavy_000.ogg` |
-| Punch, quick | Hits and horror | `jinglescript-sfx/punch-hit.wav` |
-| Stab | Hits and horror | `plinkfx/hit/stab-1.wav` |
+| Punch, heavy | Hits and horror | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Impact/wav/Impact13.wav` |
+| Melon smash | Hits and horror | `lavender-cc0-sounds/Micro Pack - CaptSubtle - Melon/Hammer Strike.wav` |
+| Stab | Hits and horror | `lavender-cc0-sounds/kenney_rpgaudio/Audio/knifeSlice.ogg` |
 | Bones rattle | Hits and horror | `stargate-sample-pack/karoryfer/percussion/bones_down.wav` |
 | Crunch | Hits and horror | `lavender-cc0-sounds/LQ_interface/Crunch.flac` |
-| Metal clang | Hits and horror | `jinglescript-sfx/metal-clang.wav` |
+| Metal clang | Hits and horror | `lavender-cc0-sounds/100-CC0-wood-metal-SFX/metal_hit_02.ogg` |
 | Dramatic hit | Hits and horror | `barty-motion-graphics/impact/fs-222517-dramatic-hit.ogg` |
-| Horror sting | Hits and horror | `plinkfx/horror/horror-sting-1.wav` |
-| Whisper | Hits and horror | `plinkfx/horror/whisper-1.wav` |
-| Creepy music box | Hits and horror | `plinkfx/horror/music-box-1.wav` |
+| Growl | Hits and horror | `lavender-cc0-sounds/beast_or_animal/Growl 2.wav` |
+| Bowed cymbal | Hits and horror | `stargate-sample-pack/sgossner/VCSO-2-CE/Percussion/susCymb1-bow-4.wav` |
 | Tension riser | Risers and whooshes | `soundkit/sfx/cinematic-tension-riser.wav` |
 | Metallic riser | Risers and whooshes | `soundkit/sfx/metallic-riser-hit.wav` |
 | Epic faller | Risers and whooshes | `soundkit/sfx/epic-descending-riser.wav` |
@@ -297,15 +298,13 @@ Inspired by the kinds of sounds GlorbiVT likes to use. GlorbiVT didn't make them
 | Finger snap | Clicks and cameras | `soundkit/sfx/finger-snap.wav` |
 | Crisp mouse click | Clicks and cameras | `soundkit/sfx/mouse-click-crisp.wav` |
 | Angry typing | Clicks and cameras | `lavender-cc0-sounds/bb - Keyboard Sounds (Mar 2021)/Keyboard - Typing Lots of Swears.wav` |
-| Tiny bubble | Clicks and cameras | `sfx-kit/pops/pop-small-bubble.wav` |
+| Tiny bubble | Clicks and cameras | `lavender-cc0-sounds/40-cc0-water-splash-slime-sfx/bubble_02.ogg` |
 | Vinyl crackle | Clicks and cameras | `lavender-cc0-sounds/Micro Pack - Record Fuzzies/Filthy Record.wav` |
-| Light switch | Clicks and cameras | `sfx-kit/mechanical/mechanical-switch-heavy.wav` |
-| Doorbell | Notifications | `sfx-kit/everyday-props/props-doorbell.wav` |
-| Phone on the table | Notifications | `sfx-kit/phone/phone-vibrate-table.wav` |
-| Attention | Notifications | `sfx-kit/notifications/notification-attention-clear.wav` |
-| Message sent | Notifications | `sfx-kit/notifications/notification-message-out-clear.wav` |
-| Wobbly fail | Notifications | `sfx-kit/notifications/notification-failure-wobble.wav` |
-| Ding ding, done | Notifications | `sfx-kit/notifications/notification-success-ding-ding.wav` |
+| Light switch | Clicks and cameras | `soundkit/sfx/light-switch-click.wav` |
+| Triangle | Notifications | `barty-motion-graphics/ding/fs-349504-triangle-open-04.ogg` |
+| Message sent | Notifications | `soundkit/sfx/pop-up-notification-chime.wav` |
+| Game show buzzer | Notifications | `soundkit/sfx/game-show-buzzer.wav` |
+| Bell ding | Notifications | `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Misc/wav/Bell3.wav` |
 | Achievement sparkle | Notifications | `soundkit/sfx/achievement-sparkle.wav` |
 | Bleep error | Notifications | `soundkit/sfx/classic-bleep-error-sound.wav` |
 | Phone chime | Notifications | `soundkit/sfx/phone-notification-chime.wav` |
