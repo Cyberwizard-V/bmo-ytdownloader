@@ -26,20 +26,20 @@
 - **Quick download**: paste a link and it starts right away with your defaults
 - **Several downloads at once**, which you can cancel, resume and give a speed limit
 - **Converts files** you already have between MP4, MKV, WebM, MOV, GIF, MP3, M4A, WAV, FLAC, OGG and Opus. Drag in as many as you like
+- **Sound packs**: optional sound effects that you drag from BMO into your video editor, plus packs of your own. [See every sound](sounds/README.md)
 - **Works with Claude** and other AI agents
 - **Updates itself**: when a new release is out, the green button turns yellow and says **New BMO!** Press it to update
 - **Tidy saving**: only finished files land in your folder, and nothing is ever overwritten
 
 BMO also has feelings: the eyes follow your mouse, and the face changes when BMO is searching, downloading, done or stuck.
 
-## New in 0.3.2
+## New in 0.4.0
 
-- **Fewer "not a bot" errors.** BMO asks YouTube less, pauses between playlist videos and tries another way when it's refused. After that your download waits with a countdown and goes on by itself.
-- **An error log** that you can read and send when something goes wrong.
-- **A ? button** with everything that changed, version by version.
-- **Merry Christmas!** BMO dresses up from 24 to 26 December. You can turn it off in Settings.
+- **Sound packs.** Three optional packs with 196 sounds for memes, editing and games, sorted into categories. All of them are free to use in your videos.
+- **Drag to your editor.** Click a sound to hear it, then drag it from BMO onto your timeline.
+- **Your own packs**, made from sounds on your PC.
 
-[Full release notes](docs/releases/v0.3.2.md)
+[Full release notes](docs/releases/v0.4.0.md)
 
 ## Get BMO
 

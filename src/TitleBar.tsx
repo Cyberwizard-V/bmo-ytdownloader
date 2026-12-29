@@ -1,10 +1,11 @@
 import { Minus, Square, X } from "lucide-react";
 import { backend } from "./backend";
 
-export type Tab = "home" | "convert" | "settings" | "about";
+export type Tab = "home" | "convert" | "sounds" | "settings" | "about";
 const TABS: { id: Tab; label: string }[] = [
   { id: "home", label: "Home" },
   { id: "convert", label: "Converter" },
+  { id: "sounds", label: "Sounds" },
   { id: "settings", label: "Settings" },
   { id: "about", label: "About" },
 ];

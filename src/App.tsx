@@ -21,6 +21,8 @@ import { SaveTo } from "./SaveTo";
 import { SettingsPage } from "./SettingsPage";
 import { Setup } from "./Setup";
 import { useStable } from "./smooth";
+import { draggingOut, useSounds } from "./sounds";
+import { PackDialog, SoundsPage } from "./SoundsPage";
 import { celebrate, play } from "./sound";
 import { TitleBar, type Tab } from "./TitleBar";
 import type { AppUpdate, DownloadRequest, DownloadUpdate, Item, LoadedSettings, MediaInfo, SessionDownload, Settings } from "./types";
@@ -97,7 +99,12 @@ export function App() {
   const report = useCallback((e: unknown) => setToast(errorText(e)), []);
   const pop = useStable(() => void (settings && celebrate(settings)));
   const convert = useConvert(settings?.dir ?? "", report);
-  const addFiles = convert.add;
+  const sounds = useSounds(report);
+  // Files dropped on the Sounds tab become a pack, and anywhere else they get converted.
+  const addFiles = useStable((paths: string[]) => {
+    if (tab === "sounds") sounds.setMaking((sounds.making ?? []).concat(paths));
+    else void convert.add(paths);
+  });
   activeRef.current = activeCount + convert.active;
 
   // Progress ticks many times a second; only write history when a state changes.
@@ -139,7 +146,7 @@ export function App() {
         }
       }),
       backend.onConvert((u) => void (u.state === "done" && pop())),
-      backend.onDropped((paths) => void addFiles(paths)),
+      backend.onDropped((paths) => addFiles(paths)),
       backend.onAdded((added) => setItems((all) => add(all, added))),
       backend.onSettings((settings) => setLoaded((l) => l && { ...l, settings })),
       backend.onAppUpdate((percent) => setOffer((o) => o && { percent })),
@@ -239,9 +246,10 @@ export function App() {
     const onDrop = (e: DragEvent) => {
       e.preventDefault();
       setDropping(false);
+      if (draggingOut) return;
       // Dragging a picture from a web page also carries a file, but then the link is what counts.
       if (e.dataTransfer?.files.length && !e.dataTransfer.getData("text/uri-list")) {
-        setTab("convert");
+        setTab((tab) => (tab === "sounds" ? tab : "convert"));
         backend.handOver(e.dataTransfer.files);
         return;
       }
@@ -249,6 +257,7 @@ export function App() {
     };
     const onOver = (e: DragEvent) => {
       e.preventDefault();
+      if (draggingOut) return;
       const types = e.dataTransfer?.types ?? [];
       setDropping(types.includes("Files") && !types.includes("text/uri-list"));
     };
@@ -336,6 +345,8 @@ export function App() {
     if (typeof dir === "string") convert.change({ dir, beside: false });
   };
 
+  const openSounds = () => void backend.openSounds().catch(report);
+
   const update = async () => {
     if (newer) return setOffer({ percent: null });
     setUpdating(true);
@@ -398,6 +409,7 @@ export function App() {
         {ready && settings && tab === "convert" && (
           <ConvertPage key="convert" convert={convert} cheering={cheering} onPickDir={pickConvertDir} onPickFiles={pickFiles} onReport={openReport} onOpen={openPath} onReveal={revealPath} />
         )}
+        {ready && settings && tab === "sounds" && <SoundsPage key="sounds" sounds={sounds} onError={report} onNote={setToast} />}
         {ready && settings && now && tab === "home" && (
           <motion.main key="main" layoutScroll className="stage" data-empty={empty || undefined} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24, transition: { duration: 0.12 } }}>
             <LayoutGroup>
@@ -511,12 +523,13 @@ export function App() {
       </div>
       {ready && settings && (
         <Controls
-          dir={tab === "convert" ? convert.folder : settings.dir}
+          dir={tab === "convert" ? convert.folder : tab === "sounds" ? "Music\\BMO sounds" : settings.dir}
           dirNote={tab === "convert" && convert.choice.beside ? "Next to the originals" : undefined}
+          dirLabel={tab === "sounds" ? "Your sounds. Click to open" : undefined}
           updateReady={newer !== null}
           updating={updating}
-          onPickDir={tab === "convert" ? pickConvertDir : pickDir}
-          onOpenDir={() => backend.openFile(tab === "convert" ? convert.folder : settings.dir).catch(() => setToast("That folder doesn't exist yet. BMO makes it when the first file is done."))}
+          onPickDir={tab === "convert" ? pickConvertDir : tab === "sounds" ? openSounds : pickDir}
+          onOpenDir={() => tab === "sounds" ? openSounds() : backend.openFile(tab === "convert" ? convert.folder : settings.dir).catch(() => setToast("That folder doesn't exist yet. BMO makes it when the first file is done."))}
           onUpdate={update}
           onPaste={() => {
             setTab("home");
@@ -543,6 +556,7 @@ export function App() {
             </motion.div>
           </motion.div>
         )}
+        {sounds.making && <PackDialog key="pack" sounds={sounds} onError={report} onNote={setToast} />}
         {news && <Changelog key="news" version={loaded?.version} onClose={() => setNews(false)} />}
         {reporting && <ReportDialog key="report" onClose={() => setReporting(false)} onError={report} onCopied={setToast} />}
         {confirmQuit && (

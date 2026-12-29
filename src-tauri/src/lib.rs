@@ -6,6 +6,7 @@ mod info;
 mod moving;
 mod problems;
 mod settings;
+mod sounds;
 mod tether;
 mod updater;
 mod youtube;
@@ -35,6 +36,8 @@ pub struct App {
     settings_file: PathBuf,
     installing: AsyncMutex<()>,
     youtube: youtube::YouTube,
+    /// Held while a sound pack is being installed.
+    packing: AsyncMutex<()>,
     /// Read-held while yt-dlp runs, write-held while it replaces itself.
     engine_use: RwLock<()>,
 }
@@ -175,6 +178,7 @@ pub fn run() {
                 convert_slots: download::Slots::default(),
                 installing: AsyncMutex::default(),
                 youtube: youtube::YouTube::default(),
+                packing: AsyncMutex::default(),
                 engine_use: RwLock::default(),
             });
             updater::clean_up();
@@ -202,6 +206,13 @@ pub fn run() {
             download::cancel_download,
             download::discard_partial,
             download::session_downloads,
+            sounds::sound_packs,
+            sounds::install_pack,
+            sounds::make_pack,
+            sounds::remove_pack,
+            sounds::open_sounds,
+            sounds::read_sound,
+            sounds::drag_sound,
             convert::inspect_files,
             convert::start_convert,
             settings::get_settings,

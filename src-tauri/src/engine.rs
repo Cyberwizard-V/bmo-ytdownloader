@@ -107,7 +107,21 @@ pub async fn fetch_verified(
     let file_name = url.rsplit('/').next().unwrap_or_default();
     let expected = find_checksum(&sums, file_name)
         .ok_or_else(|| format!("No checksum was published for {name}, so it wasn't installed."))?;
+    fetch_checked(client, name, url, &expected, target, report).await
+}
 
+/// Downloads a file and keeps it only if it has this SHA-256 checksum.
+pub async fn fetch_checked(
+    client: &reqwest::Client,
+    name: &str,
+    url: &str,
+    expected: &str,
+    target: &Path,
+    report: impl Fn(u64, u64),
+) -> Result<(), String> {
+    let net = |e: reqwest::Error| {
+        format!("Couldn't download {name}. Check your connection and try again. ({})", e.without_url())
+    };
     let response = client.get(url).send().await.and_then(|r| r.error_for_status()).map_err(net)?;
     let total = response.content_length().unwrap_or(0);
     let disk = |e: std::io::Error| format!("Couldn't save {name}: {e}");

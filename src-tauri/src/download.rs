@@ -694,7 +694,7 @@ pub fn deliver(source: &Path, work: &Path, dir: &Path) -> std::io::Result<PathBu
     Ok(target)
 }
 
-fn unused(path: &Path) -> PathBuf {
+pub fn unused(path: &Path) -> PathBuf {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let extension = path.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
     std::iter::once(path.to_owned())

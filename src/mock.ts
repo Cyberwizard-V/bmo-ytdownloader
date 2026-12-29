@@ -1,5 +1,5 @@
 import type { Backend } from "./backend";
-import type { ConvertUpdate, DownloadUpdate, EngineProgress, Settings } from "./types";
+import type { ConvertUpdate, DownloadUpdate, EngineProgress, Pack, Settings } from "./types";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const downloads = new Set<(u: DownloadUpdate) => void>();
@@ -14,12 +14,12 @@ let settings: Settings = {
 };
 let problems = `
 
-2026-12-25 10:12 UTC, BMO 0.3.2, Looking up a link, 3 times
+2026-12-25 10:12 UTC, BMO 0.4.0, Looking up a link, 3 times
   YouTube wants proof that this network isn't a bot. If you use a VPN, turn it off, or try again later.
   YouTube, single video, exit code 1, after 4 s
   ERROR: [youtube] <video>: Sign in to confirm you're not a bot.
 
-2026-12-25 09:40 UTC, BMO 0.3.2, Converting to mp4
+2026-12-25 09:40 UTC, BMO 0.4.0, Converting to mp4
   BMO can't read this file. It may be damaged.
   From .avi (avi, video mpeg4, audio mp3), failed while converting at 34%
   <path>: Invalid data found when processing input
@@ -32,6 +32,34 @@ const cover =
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#27506b"/><stop offset=".6" stop-color="#d98d6a"/><stop offset="1" stop-color="#40283a"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><circle cx="430" cy="190" r="46" fill="#ffe0b0"/><path d="M0 270 140 170 260 260 380 200 640 300V360H0Z" fill="#1c2233"/></svg>`,
   );
+
+const packers = new Set<(p: { id: string; percent: number }) => void>();
+const fakeSounds = (pack: string, groups: Record<string, string[]>) =>
+  Object.entries(groups).flatMap(([category, names], g) =>
+    names.map((name, n) => ({
+      path: `C:\\Users\\you\\Music\\BMO sounds\\${pack}\\${category}\\${name}.wav`, name, category, seconds: 0.4 + ((g * 7 + n * 5) % 23) / 5,
+      shape: Array.from({ length: 28 }, (_, i) => Math.round(255 * Math.abs(Math.sin(i * (0.4 + ((n * 3 + g) % 7) / 9))) * (1 - i / (22 + ((n * 5) % 14))) ** 2)),
+    })));
+const packs: (Pack & { inside: Pack["sounds"] })[] = [
+  { id: "memes", title: "Memes and comedy", about: "Boings, fails, cats and silly voices", count: 68, bytes: 18_840_814, sounds: [], inside: fakeSounds("Memes and comedy", {
+    "Animals and bodies": ["Angry dog", "Burp", "Hungry cat", "Snore", "Tiny meow", "Trevor the cat"],
+    Cartoon: ["Boing, short", "Boioioing", "Bonk", "Falling down the stairs", "Slide whistle down", "Slide whistle up", "Squeaky pop"],
+    Punchlines: ["Ba dum tss", "Cheap fanfare", "Dramatic braam", "Drum roll", "Party horn fail", "Wah wah wah"],
+  }) },
+  { id: "editing", title: "Video editing", about: "Whooshes, booms, risers and pops", count: 62, bytes: 11_954_146, sounds: [], inside: fakeSounds("Video editing", { Risers: ["Riser, 1 s", "Riser, 2 s"], Whooshes: ["Swish", "Whoosh, fast and hard", "Zip in"] }) },
+  { id: "games", title: "Games and streams", about: "Coins, wins, lasers and an announcer", count: 66, bytes: 7_374_701, sounds: [], inside: fakeSounds("Games and streams", { Announcer: ["Fight!", "Flawless victory"], "Coins and pickups": ["Coin", "Jackpot"] }) },
+];
+/** A second of a falling tone as a WAV file. */
+function tone(): ArrayBuffer {
+  const rate = 8000;
+  const data = new DataView(new ArrayBuffer(44 + rate * 2));
+  const text = (at: number, s: string) => [...s].forEach((c, i) => data.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); data.setUint32(4, 36 + rate * 2, true); text(8, "WAVEfmt "); data.setUint32(16, 16, true);
+  data.setUint16(20, 1, true); data.setUint16(22, 1, true); data.setUint32(24, rate, true); data.setUint32(28, rate * 2, true);
+  data.setUint16(32, 2, true); data.setUint16(34, 16, true); text(36, "data"); data.setUint32(40, rate * 2, true);
+  for (let i = 0; i < rate; i++) data.setInt16(44 + i * 2, 9000 * Math.sin(i * 0.35 * (1 - i / rate / 2)) * (1 - i / rate), true);
+  return data.buffer as ArrayBuffer;
+}
 
 const quality = (res: number, fps: number, mb: number) => ({ res, label: `${res}p`, fps, size: mb * 1e6 });
 
@@ -110,14 +138,14 @@ export const mock: Backend = {
   discardPartial: async () => {},
   openFile: async () => { throw "That file was moved or deleted."; },
   openLink: async () => {},
-  problemReport: async () => { await wait(300); return `BMO 0.3.2 (installed), yt-dlp 2026.12.12, FFmpeg ok, Deno ok\nWindows 11 (26100), WebView2 143.0.3650.96\nSettings: 3 at once, full speed, quick download off, agents off${problems || "\n\nNo errors so far."}`; },
+  problemReport: async () => { await wait(300); return `BMO 0.4.0 (installed), yt-dlp 2026.12.12, FFmpeg ok, Deno ok\nWindows 11 (26100), WebView2 143.0.3650.96\nSettings: 3 at once, full speed, quick download off, agents off${problems || "\n\nNo errors so far."}`; },
   sendReport: async () => true,
   clearProblems: async () => { problems = ""; },
   noteWindowProblem: async () => {},
   showInFolder: async () => {},
   onDownload: async (h) => { downloads.add(h); return () => downloads.delete(h); },
   onEngine: async (h) => { engines.add(h); return () => engines.delete(h); },
-  getSettings: async () => ({ settings, saved: true, version: "0.3.2", exe: "C:\\Apps\\BMO.exe" }),
+  getSettings: async () => ({ settings, saved: true, version: "0.4.0", exe: "C:\\Apps\\BMO.exe" }),
   saveSettings: async (next) => { settings = next; settingsHandlers.forEach((h) => h(next)); },
   onSettings: async (h) => { settingsHandlers.add(h); return () => settingsHandlers.delete(h); },
   sessionDownloads: async () => [],
@@ -150,6 +178,33 @@ export const mock: Backend = {
   onConvert: async (h) => { converts.add(h); return () => converts.delete(h); },
   handOver: (files) => droppers.forEach((h) => h([...files].map((f) => `C:\\Files\\${f.name}`))),
   onDropped: async (h) => { droppers.add(h); return () => droppers.delete(h); },
+  soundPacks: async () => packs.map(({ inside: _, ...pack }) => ({ ...pack })),
+  installPack: async (id) => {
+    for (let percent = 0; percent <= 100; percent += 4) {
+      packers.forEach((h) => h({ id, percent }));
+      await wait(50);
+    }
+    if (params.has("offline")) throw "Couldn't download the sounds. Check your connection and try again.";
+    const pack = packs.find((p) => p.id === id)!;
+    pack.sounds = pack.inside;
+  },
+  onPack: async (h) => { packers.add(h); return () => packers.delete(h); },
+  makePack: async (name, paths) => {
+    const added = fakeSounds(`${name} ${Date.now()}`, { "": paths.map((p) => p.split("\\").pop()!.replace(/\.\w+$/, "")) });
+    const known = packs.find((p) => p.title === name);
+    if (known) known.sounds = known.sounds.concat(added);
+    else packs.push({ id: null, title: name, about: "Your own pack", count: added.length, bytes: 0, sounds: added, inside: added });
+    return added.length;
+  },
+  removePack: async (title) => {
+    const at = packs.findIndex((p) => p.title === title);
+    if (packs[at].id) packs[at].sounds = [];
+    else packs.splice(at, 1);
+  },
+  openSounds: async () => {},
+  readSound: async () => tone(),
+  dragSound: async (path) => { (window as unknown as { dragged?: string }).dragged = path; await wait(100); },
+  pickSounds: async () => ["bruh moment.mp3", "my laugh.wav", "airhorn.ogg"].map((n) => `C:\\Sounds\\${n}`),
   pickFiles: async () => ["Holiday 2026.mp4", "Drone over the lake.mov", "Interview take 3.mkv", "Voice memo.wav", "Old song.mp3", "notes.txt"].map((n) => `C:\\Users\\you\\Videos\\${n}`),
   copy: async () => {},
   pickDir: async () => "D:\\Videos",

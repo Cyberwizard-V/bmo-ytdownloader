@@ -316,7 +316,7 @@ body:has(#boot:not(.done)) :is(.control, .slot, .dpad) { animation-play-state: p
 /* The i button and its speech bubble */
 .info { position: relative; }
 .with-info { display: flex; align-items: center; gap: 8px; }
-.info-button { width: 26px; height: 26px; border: var(--line); border-radius: 50%; background: var(--blue); font-weight: 700; font-size: 0.95rem; line-height: 1; }
+.info-button { flex: none; width: 26px; height: 26px; border: var(--line); border-radius: 50%; background: var(--blue); font-weight: 700; font-size: 0.95rem; line-height: 1; }
 .info-button:hover { background: #86d6f4; }
 .bubble { position: absolute; z-index: 2; top: calc(100% + 12px); left: -190px; width: min(400px, 72vw); display: grid; gap: 8px; padding: 14px 16px; border: var(--line); border-radius: 18px; background: var(--paper); font-weight: 400; text-align: left; transform-origin: 203px -10px; }
 .bubble::before { content: ""; position: absolute; top: -10px; left: 192px; width: 16px; height: 16px; border: var(--line); border-width: 2.5px 0 0 2.5px; background: var(--paper); transform: rotate(45deg); }
@@ -358,3 +358,67 @@ body:has(#boot:not(.done)) :is(.control, .slot, .dpad) { animation-play-state: p
 @keyframes fall { to { transform: translate(26px, 105vh); } }
 @keyframes twinkle { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .flake { display: none; } }
+
+/* Sounds: every pack is a cartridge, and the one you're looking at is pushed into its slot. */
+.sounds > * { max-width: 940px; }
+.packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.pack-slot { position: relative; padding: 14px 6px 0; overflow: hidden; border-bottom: 12px solid var(--ink); border-radius: 0 0 10px 10px; }
+.pack { position: relative; display: flex; flex-direction: column; gap: 0; align-items: stretch; width: 100%; height: 190px; margin-bottom: -10px; padding: 14px 10px 20px; border: var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; overflow: hidden; background: var(--pack); transition: transform 0.55s var(--spring); }
+.pack:disabled { opacity: 1; }
+.pack > :not(.vessel-fill) { position: relative; }
+/* The grip ridges of a real cartridge. */
+.pack::before { content: ""; position: relative; flex: none; width: 46%; height: 8px; margin: 0 auto 10px; border-block: 2.5px solid var(--ink); opacity: 0.75; }
+.pack[data-kind="memes"] { --pack: var(--yellow); }
+.pack[data-kind="editing"] { --pack: var(--blue); }
+.pack[data-kind="games"] { --pack: #f4879f; }
+.pack[data-kind="own"] { --pack: #7ed987; }
+.pack:not([data-installed]) { background: color-mix(in srgb, var(--pack, var(--paper)) 28%, var(--paper)); }
+.pack[data-kind="new"] { border-style: dashed; background: transparent; }
+.pack:hover:enabled { transform: translateY(-8px); }
+.pack[aria-pressed="true"] { transform: translateY(12px); }
+.pack[data-kind="new"] .pack-label { border-color: transparent; background: none; }
+.pack-label { flex: 1; display: grid; align-content: center; justify-items: center; gap: 2px; padding: 6px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper); line-height: 1.2; text-align: center; }
+.pack-label b { font-weight: 600; }
+.pack-label small { font-size: 0.82rem; color: var(--muted); text-wrap: balance; }
+.pack-foot { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; margin-bottom: 4px; font-size: 0.93rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.sound-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.sound-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sound-bar .quiet { height: 40px; }
+.search { flex: 1 1 220px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 10px 0 14px; border: var(--line); border-radius: 14px; background: var(--paper); cursor: text; }
+.search:focus-within, .pack-name:focus { outline: 3px solid var(--yellow); }
+.search svg { flex: none; }
+.search input { flex: 1; min-width: 0; height: 100%; font: inherit; color: inherit; background: none; border: 0; outline: 0; user-select: text; }
+.search input::placeholder, .pack-name::placeholder { color: var(--muted); }
+.search button { width: 28px; height: 28px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .choice { padding: 5px 14px; border: var(--line); border-radius: 99px; background: var(--paper); font-size: 0.93rem; }
+.chips .choice:hover { background: #fff; }
+.sound-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 8px; }
+.tile { position: relative; border: var(--line); border-radius: 14px; background: var(--paper); cursor: grab; transition: transform 0.4s var(--spring), background-color 0.15s; content-visibility: auto; contain-intrinsic-size: auto 62px; }
+.tile:hover { background: #fff; transform: rotate(-0.8deg) scale(1.015); }
+.tile:active { cursor: grabbing; }
+.tile[data-playing] { background: #fff3c4; }
+.tile-play { width: 100%; height: 58px; padding: 0 12px 0 10px; gap: 10px; border-radius: 12px; cursor: inherit; }
+.tile-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--screen); }
+.tile-play:hover .tile-icon, [data-playing] .tile-icon { background: var(--yellow); }
+.tile-text { flex: 1; min-width: 0; display: grid; gap: 3px; text-align: left; line-height: 1.2; }
+.tile-text b { font-weight: 550; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile small { flex: none; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wave-shape { position: relative; display: flex; align-items: center; gap: 2px; height: 18px; }
+.wave-shape i { flex: 1; max-width: 4px; border-radius: 2px; background: var(--body); }
+.wave-shape.played { position: absolute; inset: 0; animation: played linear both; }
+.played i { background: var(--red); }
+@keyframes played { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+/* Takes the place of the length, so a tile stays one calm line. */
+.tile-more { position: absolute; right: 6px; top: 12px; width: 34px; height: 34px; background: inherit; opacity: 0; }
+.tile:hover .tile-more, .tile-more:focus-visible { opacity: 1; background: #fff; }
+.tile-more:is(:hover, :focus-visible):hover { background: var(--yellow); }
+
+.pack-dialog { width: min(460px, 92vw); }
+.pack-name { height: 48px; padding: 0 16px; font: inherit; font-size: 1.05rem; color: inherit; border: var(--line); border-radius: 14px; background: #fff; outline: 0; user-select: text; }
+.pack-dialog .line { justify-content: flex-start; }
+.chosen { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow: auto; scrollbar-width: thin; }
+.chosen li { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 12px; border-radius: 99px; background: var(--screen); font-size: 0.9rem; overflow-wrap: anywhere; }
+.chosen button { width: 24px; height: 24px; }

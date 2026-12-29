@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { open } from "@tauri-apps/plugin-dialog";
-import type { AppUpdate, ConvertRequest, ConvertUpdate, DownloadRequest, DownloadUpdate, EngineProgress, FoundFile, LoadedSettings, MediaInfo, SessionDownload, Settings } from "./types";
+import type { AppUpdate, ConvertRequest, ConvertUpdate, DownloadRequest, DownloadUpdate, EngineProgress, FoundFile, LoadedSettings, MediaInfo, Pack, SessionDownload, Settings } from "./types";
 
 interface WebView2Window {
   chrome: { webview: { postMessageWithAdditionalObjects: (message: unknown, objects: FileList) => void } };
@@ -52,6 +52,18 @@ const native = {
   handOver: (files: FileList) =>
     (window as unknown as WebView2Window).chrome.webview.postMessageWithAdditionalObjects("dropped", files),
   onDropped: (handler: (paths: string[]) => void) => listen<string[]>("dropped", (e) => handler(e.payload)),
+  soundPacks: () => invoke<Pack[]>("sound_packs"),
+  installPack: (id: string) => invoke<void>("install_pack", { id }),
+  onPack: (handler: (progress: { id: string; percent: number }) => void) =>
+    listen<{ id: string; percent: number }>("pack", (e) => handler(e.payload)),
+  makePack: (name: string, paths: string[]) => invoke<number>("make_pack", { name, paths }),
+  removePack: (title: string) => invoke<void>("remove_pack", { title }),
+  openSounds: () => invoke<void>("open_sounds"),
+  readSound: (path: string) => invoke<ArrayBuffer>("read_sound", { path }),
+  /** Hands the real file to Windows. Call it while the mouse button is down. */
+  dragSound: (path: string) => invoke<void>("drag_sound", { path }),
+  pickSounds: () =>
+    open({ multiple: true, title: "Choose sounds", filters: [{ name: "Sounds", extensions: ["wav", "mp3", "ogg", "flac", "m4a", "aac", "opus", "aif", "aiff"] }] }),
   pickFiles: () => open({ multiple: true, title: "Choose videos or music" }),
   copy: (text: string) => writeText(text),
   pickDir: (current: string) => open({ directory: true, defaultPath: current || undefined }),

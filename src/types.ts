@@ -149,3 +149,24 @@ export interface ConvertUpdate {
   size: number | null;
   error: string | null;
 }
+
+export interface Sound {
+  path: string;
+  name: string;
+  category: string;
+  /** Only known for WAV files, like everything in BMO's own packs. */
+  seconds: number | null;
+  /** How loud it is along the way, from 0 to 255. Empty when unknown. */
+  shape: number[];
+}
+
+export interface Pack {
+  /** Null for packs you made yourself. */
+  id: string | null;
+  title: string;
+  about: string;
+  count: number;
+  bytes: number;
+  /** Empty when it isn't installed. */
+  sounds: Sound[];
+}

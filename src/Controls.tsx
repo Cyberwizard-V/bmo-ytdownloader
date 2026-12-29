@@ -5,6 +5,8 @@ export function Controls(props: {
   dir: string;
   /** Shown instead of a folder when there isn't a single one. */
   dirNote?: string;
+  /** Says what the slot does when it isn't about saving. */
+  dirLabel?: string;
   updating: boolean;
   /** A newer BMO is waiting. */
   updateReady: boolean;
@@ -28,7 +30,7 @@ export function Controls(props: {
             </motion.span>
           </AnimatePresence>
         </span>
-        <span className="control-label">Save to. Click to change</span>
+        <span className="control-label">{props.dirLabel ?? "Save to. Click to change"}</span>
       </button>
       <button className="control" onClick={props.onOpenDir} disabled={!props.dir || !!props.dirNote}>
         <svg viewBox="0 0 48 44" className="shape triangle" aria-hidden><path d="M24 4 45 40H3Z" /></svg>
