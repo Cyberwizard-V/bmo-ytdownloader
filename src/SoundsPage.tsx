@@ -2,7 +2,7 @@ import { Download, FolderOpen, Megaphone, Palette, Play, Plus, Search, Square, V
 import { motion } from "motion/react";
 import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { backend } from "./backend";
-import type { Mood } from "./Bmo";
+import { Face, type Mood } from "./Bmo";
 import { CartridgeArt } from "./CartridgeArt";
 import { Choice } from "./inputs";
 import { COLORS, ICONS, PLAIN } from "./looks";
@@ -162,6 +162,13 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
           onRemove={(pack) => { player.stop(); s.setLeaving(pack); }}
           onSources={() => void backend.openLink("sounds").catch(onError)}
         />
+      )}
+
+      {s.front?.id === "glorbi" && (
+        <p className="bmo-says">
+          <span aria-hidden><Face mood="sad" /></span>
+          Sadly this is not the original Glorbi pack, due to copyright... Hopefully next update! - BMO
+        </p>
       )}
 
       {!s.packs && (s.failed

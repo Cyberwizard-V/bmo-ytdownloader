@@ -142,3 +142,9 @@
   .deck-mark { height: 18px; }
   .deck-step { width: 46px; height: 46px; }
 }
+
+/* A word from BMO about one pack, as a speech bubble. */
+.bmo-says { display: flex; align-items: center; gap: 12px; width: fit-content !important; padding: 9px 18px 9px 11px; border: var(--line); border-radius: 18px; background: var(--paper); font-weight: 500; line-height: 1.35; text-wrap: balance; }
+.bmo-says span { flex: none; display: grid; place-items: center; width: 48px; height: 36px; border: var(--line); border-radius: 11px; background: var(--screen); }
+.bmo-says .face { width: 33px; margin: 0 !important; }
+.bmo-says .mouth, .bmo-says .hat { stroke-width: 6; }
