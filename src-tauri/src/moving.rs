@@ -1,4 +1,4 @@
-//! Before 0.4, BMO's folder had the name of an early prototype. Carry it over once,
+//! Before 0.3.1, BMO's folder had the name of an early prototype. Carry it over once,
 //! so nobody loses their settings or has to download the tools again.
 
 use std::{path::Path, time::Duration};

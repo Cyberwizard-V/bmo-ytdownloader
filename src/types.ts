@@ -161,6 +161,8 @@ export interface Sound {
 }
 
 /** An icon and a color from `looks.ts`. */
+/** What came of making a pack. The title can differ from what was typed. */
+export interface Made { title: string; count: number; skipped: number }
 export interface Look {
   icon: string;
   color: string;

@@ -4,15 +4,15 @@ import type { Look, Pack, Sound } from "./types";
 
 /** True while a sound is being dragged out, so BMO doesn't offer to convert it when it passes over its own window. */
 export let draggingOut = false;
+let over: ReturnType<typeof setTimeout> | undefined;
 
 export function dragOut(sound: Sound) {
+  // A second drag right after the first keeps this on.
+  clearTimeout(over);
   draggingOut = true;
   // The window hears about the drop a moment after the drag itself has ended.
-  return backend.dragSound(sound.path).finally(() => setTimeout(() => (draggingOut = false), 300));
+  return backend.dragSound(sound.path).finally(() => { over = setTimeout(() => (draggingOut = false), 300); });
 }
-
-let context: AudioContext | undefined;
-let gain: GainNode | undefined;
 
 /** Loudness is felt in proportions, so squaring makes the slider feel even. */
 const loudness = (volume: number) => (volume / 100) ** 2;
@@ -24,23 +24,29 @@ const storedVolume = () => {
 /** Plays one sound at a time. `playing` is its path, and `seconds` how long it takes. */
 export function usePlayer(onError: (e: unknown) => void) {
   const [playing, setPlaying] = useState<{ path: string; seconds: number } | null>(null);
-  const source = useRef<AudioBufferSourceNode | null>(null);
+  const current = useRef<HTMLAudioElement | null>(null);
   const turn = useRef(0);
   const [volume, setVolume] = useState(storedVolume);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(() => localStorage.getItem("sounds-muted") === "true");
   const loud = useRef(0);
   loud.current = muted ? 0 : loudness(volume);
 
   // Also changes the sound that's playing right now.
   useEffect(() => {
-    if (gain) gain.gain.value = loud.current;
+    if (current.current) current.current.volume = loud.current;
     localStorage.setItem("sounds-volume", String(volume));
+    localStorage.setItem("sounds-muted", String(muted));
   }, [volume, muted]);
 
   const stop = useCallback(() => {
     turn.current++;
-    source.current?.stop();
-    source.current = null;
+    const audio = current.current;
+    current.current = null;
+    if (audio) {
+      audio.pause();
+      URL.revokeObjectURL(audio.src);
+      audio.removeAttribute("src");
+    }
     setPlaying(null);
   }, []);
   useEffect(() => stop, [stop]);
@@ -48,24 +54,20 @@ export function usePlayer(onError: (e: unknown) => void) {
   const play = useCallback(async (path: string) => {
     stop();
     const mine = turn.current;
-    context ??= new AudioContext();
-    if (!gain) {
-      gain = new GainNode(context);
-      gain.connect(context.destination);
-    }
-    gain.gain.value = loud.current;
-    void context.resume();
     try {
-      const buffer = await context.decodeAudioData(await backend.readSound(path));
+      const file = new Blob([await backend.readSound(path)]);
       if (mine !== turn.current) return;
-      const node = new AudioBufferSourceNode(context, { buffer });
-      node.connect(gain);
-      node.onended = () => mine === turn.current && stop();
-      node.start();
-      source.current = node;
-      setPlaying({ path, seconds: buffer.duration });
+      // An audio element reads along as it plays, so even a song of an hour takes little memory.
+      const audio = new Audio(URL.createObjectURL(file));
+      current.current = audio;
+      audio.volume = loud.current;
+      audio.onended = () => mine === turn.current && stop();
+      await audio.play();
+      if (mine === turn.current) setPlaying({ path, seconds: Number.isFinite(audio.duration) ? audio.duration : 0 });
     } catch (e) {
-      if (mine === turn.current) onError(e instanceof DOMException ? "BMO can't play this sound here, but you can still drag it." : e);
+      if (mine !== turn.current) return;
+      stop();
+      onError(e instanceof DOMException ? "BMO can't play this sound here, but you can still drag it." : e);
     }
   }, [stop, onError]);
 
@@ -94,6 +96,9 @@ export function useSounds(onError: (e: unknown) => void) {
   /** The pack whose icon and color are being changed. */
   const [styling, setStyling] = useState<Pack | null>(null);
 
+  /** The title of the pack that's on its way out. */
+  const [removing, setRemoving] = useState<string | null>(null);
+
   const load = useCallback(() => backend.soundPacks().then(setPacks, onError), [onError]);
 
   useEffect(() => {
@@ -106,18 +111,20 @@ export function useSounds(onError: (e: unknown) => void) {
     setProgress((p) => ({ ...p, [id]: 0 }));
     try {
       await backend.installPack(id);
-      await load();
       setSelected(pack.title);
     } catch (e) {
       onError(e);
     }
+    await load();
     setProgress(({ [id]: _, ...rest }) => rest);
   }, [load, onError]);
 
   /** True when it's gone. Part of it can be gone either way, so look again. */
   const remove = useCallback(async (pack: Pack) => {
+    setRemoving(pack.title);
     const gone = await backend.removePack(pack.title).then(() => true, (e) => { onError(e); return false; });
     await load();
+    setRemoving(null);
     return gone;
   }, [load, onError]);
 
@@ -133,11 +140,11 @@ export function useSounds(onError: (e: unknown) => void) {
 
   const make = useCallback(async (name: string, paths: string[], look: Look | null) => {
     try {
-      const count = await backend.makePack(name, paths, look);
+      const made = await backend.makePack(name, paths, look);
       await load();
-      setSelected(name.trim());
+      setSelected(made.title);
       setMaking(null);
-      return count;
+      return made;
     } catch (e) {
       onError(e);
     }
@@ -145,7 +152,7 @@ export function useSounds(onError: (e: unknown) => void) {
 
   const installed = packs?.filter((p) => p.sounds.length) ?? [];
   const current = installed.find((p) => p.title === selected) ?? installed[0] ?? null;
-  return { packs, installed, current, progress, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
+  return { packs, installed, current, progress, removing, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
 }
 
 export type Sounds = ReturnType<typeof useSounds>;

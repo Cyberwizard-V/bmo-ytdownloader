@@ -57,7 +57,7 @@ BMO also has feelings: the eyes follow your mouse, and the face changes when BMO
 | On BMO | What it does |
 | --- | --- |
 | Red circle | Pastes the link from your clipboard. Ctrl+V and dropping a link work too |
-| Cartridge slot | Shows where files from this tab are saved. Click it to pick another folder |
+| Cartridge slot | Shows where files from this tab are saved. Click it to pick another folder. On Sounds it opens the folder with your packs |
 | Blue triangle | Opens that folder |
 | Green circle | Updates BMO and its download engine. It turns yellow when a new BMO is out |
 | Yellow D-pad | Looks nice |
@@ -75,7 +75,7 @@ BMO also has feelings: the eyes follow your mouse, and the face changes when BMO
 
 ## Convert your own files
 
-Drag videos, music or whole folders onto BMO, from any tab, or open the **Converter** and choose files. Pick one format for the whole batch and press **Convert**.
+Drag videos, music or whole folders onto BMO, from any tab except Sounds, or open the **Converter** and choose files. Pick one format for the whole batch and press **Convert**.
 
 <table>
   <tr>

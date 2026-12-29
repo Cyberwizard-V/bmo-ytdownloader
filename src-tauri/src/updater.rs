@@ -58,6 +58,7 @@ pub async fn install_app_update(handle: AppHandle, app: State<'_, App>, version:
     if !app.jobs.lock().unwrap().is_empty() {
         return Err("Wait for running downloads to finish, then update.".into());
     }
+    let _packs = app.packing.try_lock().map_err(|_| "Wait for the sound pack to finish, then update.")?;
     let dir = app.bin.with_file_name("update");
     tokio::fs::create_dir_all(&dir).await.map_err(|e| e.to_string())?;
     let base = format!("https://github.com/{REPO}/releases/download/v{version}");

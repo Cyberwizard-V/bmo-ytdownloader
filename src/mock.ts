@@ -181,7 +181,7 @@ export const mock: Backend = {
   onConvert: async (h) => { converts.add(h); return () => converts.delete(h); },
   handOver: (files) => droppers.forEach((h) => h([...files].map((f) => `C:\\Files\\${f.name}`))),
   onDropped: async (h) => { droppers.add(h); return () => droppers.delete(h); },
-  soundPacks: async () => packs.map(({ inside: _, ...pack }) => ({ ...pack })),
+  soundPacks: async () => packs.map(({ inside, ...pack }) => ({ ...pack, count: inside.length })),
   installPack: async (id) => {
     for (let percent = 0; percent <= 100; percent += 4) {
       packers.forEach((h) => h({ id, percent }));
@@ -189,7 +189,8 @@ export const mock: Backend = {
     }
     if (params.has("offline")) throw "Couldn't download the sounds. Check your connection and try again.";
     const pack = packs.find((p) => p.id === id)!;
-    pack.sounds = pack.inside;
+    // With ?partial some sounds are missing after the first time.
+    pack.sounds = params.has("partial") && !pack.sounds.length ? pack.inside.slice(0, 3) : pack.inside;
   },
   onPack: async (h) => { packers.add(h); return () => packers.delete(h); },
   makePack: async (name, paths, look) => {
@@ -197,12 +198,12 @@ export const mock: Backend = {
     const known = packs.find((p) => p.title === name);
     if (known) known.sounds = known.sounds.concat(added);
     else packs.push({ id: null, title: name, about: "Your own pack", count: added.length, bytes: 0, look, sounds: added, inside: added });
-    return added.length;
+    return { title: name, count: added.length, skipped: 0 };
   },
   stylePack: async (title, look) => { packs.find((p) => p.title === title)!.look = look; },
   offerPack: async (...offer) => { (window as unknown as { offered?: string[] }).offered = offer; },
   removePack: async (title) => {
-    if (params.has("locked")) throw '"Coin" is still open in another program, like your editor. Close it there and remove the pack again.';
+    if (params.has("locked")) throw 'Another program still uses "Coin", probably your editor. Close it and remove the pack again.';
     const at = packs.findIndex((p) => p.title === title);
     if (packs[at].id) packs[at].sounds = [];
     else packs.splice(at, 1);

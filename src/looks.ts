@@ -7,7 +7,7 @@ export const ICONS: Record<string, typeof Music> = {
   bell: Bell, heart: Heart, star: Star, flame: Flame, rocket: Rocket, zap: Zap, sparkles: Sparkles, pizza: Pizza, bomb: Bomb,
 };
 export const COLORS: Record<string, string> = {
-  green: "#7ed987", yellow: "#ffd23c", orange: "#ffa24d", red: "#f2647a", pink: "#ff9fd0", purple: "#bfa2f5", blue: "#4fc0ec", white: "#f5fff9",
+  green: "#7ed987", yellow: "#ffd23c", orange: "#ffa24d", red: "#f57488", pink: "#ff9fd0", purple: "#bfa2f5", blue: "#4fc0ec", white: "#f5fff9",
 };
 export const PLAIN: Look = { icon: "music", color: "green" };
 
@@ -19,5 +19,6 @@ const OWN: Record<string, Look> = {
 
 export function lookOf(id: string | null, look: Look | null) {
   const { icon, color } = (id ? OWN[id] : look) ?? PLAIN;
-  return { Icon: ICONS[icon] ?? Music, color: COLORS[color] ?? COLORS.green };
+  // The names come from a file anyone can edit, so only take our own.
+  return { Icon: Object.hasOwn(ICONS, icon) ? ICONS[icon] : Music, color: Object.hasOwn(COLORS, color) ? COLORS[color] : COLORS.green };
 }

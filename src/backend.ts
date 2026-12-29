@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { open } from "@tauri-apps/plugin-dialog";
-import type { AppUpdate, ConvertRequest, ConvertUpdate, DownloadRequest, DownloadUpdate, EngineProgress, FoundFile, LoadedSettings, Look, MediaInfo, Pack, SessionDownload, Settings } from "./types";
+import type { AppUpdate, ConvertRequest, ConvertUpdate, DownloadRequest, DownloadUpdate, EngineProgress, FoundFile, LoadedSettings, Look, Made, MediaInfo, Pack, SessionDownload, Settings } from "./types";
 
 interface WebView2Window {
   chrome: { webview: { postMessageWithAdditionalObjects: (message: unknown, objects: FileList) => void } };
@@ -57,7 +57,7 @@ const native = {
   onPack: (handler: (progress: { id: string; percent: number }) => void) =>
     listen<{ id: string; percent: number }>("pack", (e) => handler(e.payload)),
   /** Without a look, an existing pack keeps the one it has. */
-  makePack: (name: string, paths: string[], look: Look | null) => invoke<number>("make_pack", { name, paths, look }),
+  makePack: (name: string, paths: string[], look: Look | null) => invoke<Made>("make_pack", { name, paths, look }),
   stylePack: (title: string, look: Look) => invoke<void>("style_pack", { title, look }),
   /** Opens GitHub to propose a pack for everybody. */
   offerPack: (name: string, look: string) => invoke<void>("offer_pack", { name, look }),

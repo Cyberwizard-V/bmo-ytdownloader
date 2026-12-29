@@ -101,11 +101,15 @@ export function App() {
   const convert = useConvert(settings?.dir ?? "", report);
   const sounds = useSounds(report);
   // Files dropped on the Sounds tab become a pack, and anywhere else they get converted.
+  const forPack = useStable(() => tab === "sounds" || sounds.making !== null);
   const addFiles = useStable((paths: string[]) => {
-    if (tab === "sounds") sounds.setMaking((sounds.making ?? []).concat(paths));
+    if (forPack()) {
+      sounds.setStyling(null);
+      sounds.setMaking([...new Set((sounds.making ?? []).concat(paths))]);
+    }
     else void convert.add(paths);
   });
-  activeRef.current = activeCount + convert.active;
+  activeRef.current = activeCount + convert.active + Object.keys(sounds.progress).length;
 
   // Progress ticks many times a second; only write history when a state changes.
   const signature = items.map((i) => i.id + i.state).join();
@@ -234,13 +238,15 @@ export function App() {
   useEffect(() => {
     if (!ready) return;
     const accept = (text: string) => {
-      if (!parseLink(text)) return false;
+      // Behind an open pack dialog you wouldn't see it.
+      if (!parseLink(text) || document.querySelector(".pack-dialog")) return false;
       setTab("home");
       setLink(text.trim());
       void look(text);
       return true;
     };
     const onPaste = (e: ClipboardEvent) => {
+      if ((e.target as Element).closest?.(".search")) return;
       if (accept(e.clipboardData?.getData("text") ?? "")) e.preventDefault();
     };
     const onDrop = (e: DragEvent) => {
@@ -249,7 +255,7 @@ export function App() {
       if (draggingOut) return;
       // Dragging a picture from a web page also carries a file, but then the link is what counts.
       if (e.dataTransfer?.files.length && !e.dataTransfer.getData("text/uri-list")) {
-        setTab((tab) => (tab === "sounds" ? tab : "convert"));
+        if (!forPack()) setTab("convert");
         backend.handOver(e.dataTransfer.files);
         return;
       }
@@ -257,7 +263,11 @@ export function App() {
     };
     const onOver = (e: DragEvent) => {
       e.preventDefault();
-      if (draggingOut) return;
+      if (draggingOut) {
+        // BMO already has this sound.
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
+        return;
+      }
       const types = e.dataTransfer?.types ?? [];
       setDropping(types.includes("Files") && !types.includes("text/uri-list"));
     };
@@ -273,7 +283,7 @@ export function App() {
       window.removeEventListener("dragover", onOver);
       window.removeEventListener("dragleave", onLeave);
     };
-  }, [ready, look]);
+  }, [ready, look, forPack]);
 
   const pasteButton = async () => {
     try {
@@ -571,7 +581,7 @@ export function App() {
               onKeyDown={(e) => e.key === "Escape" && setConfirmQuit(false)}
             >
               <h2>BMO is still busy. Quit anyway?</h2>
-              <p>Unfinished downloads and conversions will have to start over.</p>
+              <p>Unfinished downloads, conversions and sound packs will have to start over.</p>
               <div className="actions">
                 <button className="secondary" onClick={() => backend.quit()}>Quit</button>
                 <button className="primary" autoFocus onClick={() => setConfirmQuit(false)}>Keep going</button>
