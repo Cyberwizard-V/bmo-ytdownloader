@@ -26,7 +26,7 @@
 - **Quick download**: paste a link and it starts right away with your defaults
 - **Several downloads at once**, which you can cancel, resume and give a speed limit
 - **Converts files** you already have between MP4, MKV, WebM, MOV, GIF, MP3, M4A, WAV, FLAC, OGG and Opus. Drag in as many as you like
-- **Sound packs**: optional sound effects that you drag from BMO into your video editor, plus packs of your own. [See every sound](sounds/README.md)
+- **Sound packs**: optional sound effects that you drag from BMO into your video editor, plus packs of your own. Choose a pack like a game on an old console, with the arrow keys, the D-pad or your mouse. [See every sound](sounds/README.md)
 - **Works with Claude** and other AI agents
 - **Updates itself**: when a new release is out, the green button turns yellow and says **New BMO!** Press it to update
 - **Tidy saving**: only finished files land in your folder, and nothing is ever overwritten
@@ -38,6 +38,8 @@ BMO also has feelings: the eyes follow your mouse, and the face changes when BMO
 - **Sound packs.** Four optional packs with 276 sounds for memes, editing and games, sorted into categories. All of them are free to use in your videos.
 - **Drag to your editor.** Click a sound to hear it, then drag it from BMO onto your timeline.
 - **Your own packs**, made from sounds on your PC.
+- **A select screen** for the packs, like choosing a game on an old console.
+- **Soft pops and clicks** when you press things. You can turn them off in **Settings**.
 
 [Full release notes](docs/releases/v0.3.3.md)
 
@@ -60,7 +62,7 @@ BMO also has feelings: the eyes follow your mouse, and the face changes when BMO
 | Cartridge slot | Shows where files from this tab are saved. Click it to pick another folder. On Sounds it opens the folder with your packs |
 | Blue triangle | Opens that folder |
 | Green circle | Updates BMO and its download engine. It turns yellow when a new BMO is out |
-| Yellow D-pad | Looks nice |
+| Yellow D-pad | On Sounds it goes through the packs. Everywhere else it just looks nice |
 
 <table>
   <tr>
@@ -93,7 +95,7 @@ Conversion happens on your PC. Nothing is uploaded.
 
 ## Settings
 
-The **Settings** tab holds the save folder, your default format and quality, quick download, the speed limit and how many downloads run at once. It also has the sound BMO makes when something is done: a pop, a game sound or a chime, with its own volume. Home starts from those defaults. What you change on Home lasts until you close BMO, except the folder, which is always remembered.
+The **Settings** tab holds the save folder, your default format and quality, quick download, the speed limit and how many downloads run at once. It also has the sound BMO makes when something is done: a pop, a game sound or a chime. The soft pops and clicks when you press things have their own switch, and one volume goes for both. Home starts from those defaults. What you change on Home lasts until you close BMO, except the folder, which is always remembered.
 
 <p align="center"><img src="docs/settings.png" alt="The Settings tab with the save folder, default quality, speed and sound" width="736"></p>
 

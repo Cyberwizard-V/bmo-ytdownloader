@@ -44,6 +44,8 @@ pub struct Settings {
     /// Play something when a download or conversion is done.
     pub sound: bool,
     pub sound_kind: Sound,
+    /// Soft pops and clicks for what you press.
+    pub ui_sounds: bool,
     /// 0 to 100.
     pub volume: u8,
 }
@@ -67,6 +69,7 @@ impl Default for Settings {
             christmas: true,
             sound: true,
             sound_kind: Sound::Pop,
+            ui_sounds: true,
             volume: 60,
         }
     }
@@ -147,6 +150,17 @@ mod tests {
     fn older_or_partial_files_get_defaults() {
         let settings: Settings = serde_json::from_str(r#"{"res": null, "quick": true, "gone": 1}"#).unwrap();
         assert_eq!(settings, Settings { res: None, quick: true, ..Default::default() });
+    }
+
+    #[test]
+    fn ui_sounds_are_on_until_turned_off() {
+        // What 0.3.2 saved, before this setting existed.
+        let mut older = serde_json::to_value(Settings { sound: false, volume: 25, ..Default::default() }).unwrap();
+        older.as_object_mut().unwrap().remove("ui_sounds").unwrap();
+        let settings: Settings = serde_json::from_value(older.clone()).unwrap();
+        assert_eq!(settings, Settings { sound: false, volume: 25, ui_sounds: true, ..Default::default() });
+        older["ui_sounds"] = false.into();
+        assert!(!serde_json::from_value::<Settings>(older).unwrap().ui_sounds);
     }
 
     #[test]

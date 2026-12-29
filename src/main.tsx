@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { backend } from "./backend";
 import "./styles.css";
+import "./select.css";
+import "./art.css";
+import "./dpad.css";
 
 // Bugs in this window go into the error log too.
 const note = (e: unknown) => void backend.noteWindowProblem(e instanceof Error ? (e.stack ?? e.message) : String(e)).catch(() => {});

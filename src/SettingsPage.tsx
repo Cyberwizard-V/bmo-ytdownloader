@@ -7,6 +7,7 @@ import { Choice, Select, Switch } from "./inputs";
 import { play, SOUNDS } from "./sound";
 import { SmoothHeight } from "./smooth";
 import type { Settings } from "./types";
+import { playUi } from "./ui-sounds";
 
 function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
@@ -30,6 +31,7 @@ export function SettingsPage(props: {
   const [engine, setEngine] = useState<string | null>(null);
   useEffect(() => void backend.engineVersion().then(setEngine, () => {}), []);
   const { settings: s, onChange } = props;
+  const hear = () => (s.sound ? play(s) : playUi("insert"));
   const claudeCode = `claude mcp add --scope user bmo -- "${props.exe}" mcp`;
   const config = JSON.stringify({ mcpServers: { bmo: { command: props.exe, args: ["mcp"] } } }, null, 2);
 
@@ -74,30 +76,37 @@ export function SettingsPage(props: {
       </Group>
 
       <Group title="Sound">
-        <Switch on={s.sound} onChange={(sound) => { onChange({ sound }); if (sound) play(s); }}>Play a sound when something is done</Switch>
-        <SmoothHeight>
-          {s.sound && (
-            <div className="group">
-              <div className="options" role="radiogroup" aria-label="Sound">
+        <div data-quiet>
+          <Switch on={s.sound} onChange={(sound) => { onChange({ sound }); if (sound) play(s); else playUi("off"); }}>Play a sound when something is done</Switch>
+          <SmoothHeight>
+            {s.sound && (
+              <div className="options" style={{ paddingTop: 14 }} role="radiogroup" aria-label="Sound">
                 {SOUNDS.map((o) => <Choice key={o.id} group="sound" label={o.label} note={o.note} selected={o.id === s.sound_kind} onSelect={() => { onChange({ sound_kind: o.id }); play({ ...s, sound_kind: o.id }); }} />)}
               </div>
-              <div className="line">
+            )}
+          </SmoothHeight>
+        </div>
+        <div>
+          <Switch on={s.ui_sounds} onChange={(ui_sounds) => onChange({ ui_sounds })} note="Soft pops and clicks in BMO.">Sounds when you press things</Switch>
+          <SmoothHeight>
+            {(s.sound || s.ui_sounds) && (
+              <div className="line" style={{ paddingTop: 14 }} data-quiet>
                 <span>Volume</span>
                 <span className="slider">
                   <input
                     type="range" min={0} max={100} step={5} aria-label="Volume" value={s.volume}
                     style={{ "--level": `${s.volume}%` } as CSSProperties}
                     onChange={(e) => onChange({ volume: Number(e.target.value) })}
-                    onPointerUp={() => play(s)}
-                    onKeyUp={() => play(s)}
+                    onPointerUp={hear}
+                    onKeyUp={hear}
                   />
                   <output>{s.volume}%</output>
                 </span>
-                <button className="secondary" onClick={() => play(s)}>Hear it</button>
+                <button className="secondary" onClick={hear}>Hear it</button>
               </div>
-            </div>
-          )}
-        </SmoothHeight>
+            )}
+          </SmoothHeight>
+        </div>
       </Group>
 
       <Group title="Claude and other agents">

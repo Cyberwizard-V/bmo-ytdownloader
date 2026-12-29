@@ -47,6 +47,8 @@ export interface Settings {
   /** Play something when a download or conversion is done. */
   sound: boolean;
   sound_kind: "pop" | "game" | "chime";
+  /** Soft pops and clicks for what you press. */
+  ui_sounds: boolean;
   /** 0 to 100. */
   volume: number;
 }

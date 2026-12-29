@@ -1,0 +1,36 @@
+/* Label art. The light tones are mixed from the pack's color, the dark one comes from CartridgeArt. */
+.cart-art { --cream: #fffbea; --lite: color-mix(in oklab, var(--c) 62%, #fff); --pale: color-mix(in oklab, var(--c) 28%, #fffdf0);
+  display: block; width: 100%; height: 100%; overflow: hidden; container-type: inline-size; background: var(--c); }
+.cart-art[data-white] { --c: #d3efe4 !important; --lite: #e6f8f0; --pale: #fff; }
+.cart-art > svg { display: block; width: 100%; height: 100%; }
+.cart-art svg svg { overflow: visible; }
+.cart-art .base { fill: var(--c); }
+.cart-art .deep { fill: var(--deep); }
+.cart-art .lite { fill: var(--lite); }
+.cart-art .pale { fill: var(--pale); }
+.cart-art .cream { fill: var(--cream); }
+.cart-art .ink { fill: var(--ink); }
+.cart-art .gold { fill: #ffd23c; }
+.cart-art .orange { fill: #ff9c3f; }
+.cart-art .pink { fill: #ff9fd0; }
+.cart-art .green { fill: #7ed987; }
+.cart-art .red { fill: #f0546f; }
+.cart-art .sky { fill: #6fd6f2; }
+.cart-art .edge { stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.cart-art .line { fill: none; stroke: var(--ink); stroke-linejoin: round; }
+.cart-art .line.deep { stroke: var(--deep); }
+.cart-art .line.lite { stroke: var(--lite); }
+.cart-art .line.pale { stroke: var(--pale); }
+.cart-art .line.red { stroke: #f0546f; }
+.cart-art .line.cream { stroke: var(--cream); }
+.cart-art .drop { stroke: var(--ink); fill: var(--ink); }
+.cart-art .sticker { stroke: var(--cream); fill: var(--cream); }
+.cart-art .front { stroke: var(--ink); }
+.cart-icon { transform-origin: 70px 55px; transition: transform 0.5s var(--spring); }
+button:hover .cart-icon { transform: rotate(-5deg) scale(1.06); }
+/* Too small for the little things, so the icon gets the room. */
+@container (max-width: 70px) {
+  .cart-small { display: none; }
+  .cart-icon { transform: scale(1.24); }
+  button:hover .cart-icon { transform: rotate(-5deg) scale(1.3); }
+}

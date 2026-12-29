@@ -10,7 +10,7 @@ const cancelled = new Set<string>();
 const settingsHandlers = new Set<(s: Settings) => void>();
 let settings: Settings = {
   dir: "C:\\Users\\you\\Downloads", kind: "video", res: 1080, audio: "mp3", quick: false, speed_limit: 0, parallel: 3,
-  playlist_folder: true, check_updates: true, boot_animation: true, agents: false, christmas: true, sound: true, sound_kind: "pop", volume: 60,
+  playlist_folder: true, check_updates: true, boot_animation: true, agents: false, christmas: true, sound: true, sound_kind: "pop", ui_sounds: true, volume: 60,
 };
 let problems = `
 

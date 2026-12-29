@@ -25,6 +25,7 @@ import { draggingOut, useSounds } from "./sounds";
 import { LookDialog, PackDialog, RemoveDialog, SoundsPage } from "./SoundsPage";
 import { celebrate, play } from "./sound";
 import { TitleBar, type Tab } from "./TitleBar";
+import { listenForUi, playUi, setUiSounds } from "./ui-sounds";
 import type { AppUpdate, DownloadRequest, DownloadUpdate, Item, LoadedSettings, MediaInfo, SessionDownload, Settings } from "./types";
 
 type Lookup =
@@ -96,7 +97,10 @@ export function App() {
   const activeRef = useRef(0);
 
   const openReport = useCallback(() => setReporting(true), []);
-  const report = useCallback((e: unknown) => setToast(errorText(e)), []);
+  const report = useCallback((e: unknown) => {
+    setToast(errorText(e));
+    playUi("error");
+  }, []);
   const pop = useStable(() => void (settings && celebrate(settings)));
   const convert = useConvert(settings?.dir ?? "", report);
   const sounds = useSounds(report);
@@ -111,6 +115,20 @@ export function App() {
     else void convert.add(paths);
   });
   activeRef.current = activeCount + convert.active + Object.keys(sounds.progress).length;
+
+  useEffect(listenForUi, []);
+  useEffect(() => {
+    if (settings) setUiSounds(settings.ui_sounds, settings.volume);
+  }, [settings]);
+  // Every popup in BMO. One that's fading out is still in the page, so its sound can't wait for that.
+  const popups = [offer && newer, sounds.making, sounds.styling, sounds.leaving, news, reporting, confirmQuit].filter(Boolean).length;
+  const before = useRef({ tab, popups });
+  useEffect(() => {
+    const was = before.current;
+    before.current = { tab, popups };
+    if (popups !== was.popups) playUi(popups > was.popups ? "open" : "close");
+    else if (tab !== was.tab) playUi("tab");
+  }, [tab, popups]);
 
   // Progress ticks many times a second; only write history when a state changes.
   const signature = items.map((i) => i.id + i.state).join();
@@ -546,6 +564,7 @@ export function App() {
             setTab("home");
             void pasteButton();
           }}
+          onStep={tab === "sounds" && sounds.packs ? sounds.step : undefined}
         />
       )}
 

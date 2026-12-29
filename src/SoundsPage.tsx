@@ -1,15 +1,14 @@
-import { Download, FolderOpen, Megaphone, Palette, Play, Plus, Search, Square, Trash2, Volume1, Volume2, VolumeX, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { Download, FolderOpen, Megaphone, Palette, Play, Plus, Search, Square, Volume1, Volume2, VolumeX, X } from "lucide-react";
+import { motion } from "motion/react";
 import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { backend } from "./backend";
-import { Face, type Mood } from "./Bmo";
-import { formatSize } from "./format";
+import type { Mood } from "./Bmo";
 import { Choice } from "./inputs";
-import { Liquid } from "./Liquid";
 import { COLORS, ICONS, lookOf, PLAIN } from "./looks";
+import { PackSelect } from "./PackSelect";
 import { useStable } from "./smooth";
 import { draggingOut, dragOut, usePlayer, type Sounds } from "./sounds";
-import type { Look, Made, Pack, Sound } from "./types";
+import type { Look, Made, Sound } from "./types";
 
 const count = (n: number) => (n === 1 ? "1 sound" : `${n} sounds`);
 
@@ -23,50 +22,6 @@ function useEscape(close: () => void) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [latest]);
-}
-
-function Cartridge(props: { pack: Pack; selected: boolean; removing: boolean; percent?: number; onSelect: () => void; onGet: () => void; onRemove: () => void }) {
-  const { pack, percent } = props;
-  const installed = pack.sounds.length > 0;
-  const getting = percent !== undefined;
-  const { Icon, color } = lookOf(pack.id, pack.look);
-  return (
-    <li className="pack-slot">
-      <div className="pack-lift" data-in={(installed && props.selected) || undefined} style={{ "--pack": color } as CSSProperties}>
-        <button
-          className="pack"
-          data-installed={installed || undefined}
-          aria-pressed={installed ? props.selected : undefined}
-          aria-label={installed ? `Show ${pack.title}` : `Get ${pack.title}, ${formatSize(pack.bytes)}`}
-          disabled={getting || props.removing}
-          onClick={installed ? props.onSelect : props.onGet}
-        >
-          <AnimatePresence>{getting && <Liquid level={Math.max(percent, 4)} />}</AnimatePresence>
-          <span className="pack-label">
-            <Icon size={26} strokeWidth={2.4} />
-            <b>{pack.title}</b>
-            <small>{pack.about}</small>
-          </span>
-          <span className="pack-foot">
-            {getting ? `${Math.floor(percent)}%`
-              : props.removing ? "Removing..."
-              : installed ? count(pack.sounds.length)
-              : <><Download size={16} strokeWidth={2.8} /> Get, {formatSize(pack.bytes)}</>}
-          </span>
-        </button>
-        {installed && !getting && !props.removing && (
-          <button
-            className="pack-remove"
-            aria-label={`Remove ${pack.title}`}
-            title="Remove this pack"
-            onClick={props.onRemove}
-          >
-            <Trash2 size={15} strokeWidth={2.6} />
-          </button>
-        )}
-      </div>
-    </li>
-  );
 }
 
 /** Pick an icon and a color, and see them on a cartridge right away. */
@@ -140,6 +95,8 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
   const { current, installed } = s;
   const { load } = s;
   useEffect(() => void load(), [load]);
+  // Another cartridge, from wherever you picked it: start clean.
+  useEffect(() => { setSearch(""); setCategory(null); }, [s.front?.title]);
 
   const words = search.trim().toLowerCase();
   // Searching looks through every pack, because you rarely remember where a sound was.
@@ -187,49 +144,29 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
   const [mood, line]: [Mood, string] =
     getting ? ["busy", "BMO is fetching sounds"]
     : player.playing ? ["cheering", "Drag it to your editor!"]
-    : installed.length ? ["happy", "Drag a sound to your editor!"]
+    : current ? ["happy", "Drag a sound to your editor!"]
+    : !s.front ? ["happy", "Make your own!"]
+    : installed.length ? ["happy", "Want this one too?"]
     : ["happy", "Want some sounds?"];
 
   return (
     <motion.main className="stage sounds" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.12 } }}>
-      <div className="greeting">
-        <div className="face-frame"><Face mood={mood} /></div>
-        <h1 role="status">{line}</h1>
-      </div>
-
       {s.packs && (
-        <ul className="packs" aria-label="Sound packs">
-          {s.packs.map((pack) => (
-            <Cartridge
-              key={pack.title}
-              removing={s.removing === pack.title}
-              pack={pack}
-              selected={!words && pack === current}
-              percent={pack.id ? s.progress[pack.id] : undefined}
-              onSelect={() => { s.select(pack.title); setSearch(""); setCategory(null); }}
-              onGet={() => void s.install(pack)}
-              onRemove={() => {
-                player.stop();
-                s.setLeaving(pack);
-              }}
-            />
-          ))}
-          <li className="pack-slot">
-            <div className="pack-lift">
-              <button className="pack" data-new onClick={() => s.setMaking([])}>
-                <span className="pack-label"><Plus size={26} strokeWidth={2.8} /><b>Your own pack</b><small>From sounds on your PC</small></span>
-                <span className="pack-foot">Make one</span>
-              </button>
-            </div>
-          </li>
-        </ul>
+        <PackSelect
+          sounds={s}
+          mood={mood}
+          line={line}
+          onPick={(title) => { s.select(title); setSearch(""); setCategory(null); }}
+          onStep={s.step}
+          onRemove={(pack) => { player.stop(); s.setLeaving(pack); }}
+        />
       )}
 
       {s.packs && !installed.length && (
         <p className="hint">Packs are optional, so pick only what you like. Every sound in BMO's packs is free to use in your videos, no credit needed.</p>
       )}
 
-      {current && (
+      {installed.length > 0 && (current || words) && (
         <section className="sound-list">
           <div className="sound-bar">
             <label className="search">
@@ -247,9 +184,9 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
                 onChange={(e) => player.changeVolume(Number(e.target.value))}
               />
             </span>
-            {!words && !current.id && <button className="quiet" onClick={() => backend.pickSounds().then((p) => p && s.make(current.title, p, null).then((made) => made && onNote(`Added ${count(made.count)}.${leftOut(made)}`)), onError)}><Plus size={16} /> Add sounds</button>}
-            {!words && missing > 0 && !(current.id! in s.progress) && <button className="quiet" onClick={() => void s.install(current)}><Download size={16} /> Get {missing} missing</button>}
-            {!words && !current.id && <button className="quiet" onClick={() => s.setStyling(current)}><Palette size={16} /> Change look</button>}
+            {!words && current && !current.id && <button className="quiet" onClick={() => backend.pickSounds().then((p) => p && s.make(current.title, p, null).then((made) => made && onNote(`Added ${count(made.count)}.${leftOut(made)}`)), onError)}><Plus size={16} /> Add sounds</button>}
+            {!words && current && missing > 0 && !(current.id! in s.progress) && <button className="quiet" onClick={() => void s.install(current)}><Download size={16} /> Get {missing} missing</button>}
+            {!words && current && !current.id && <button className="quiet" onClick={() => s.setStyling(current)}><Palette size={16} /> Change look</button>}
           </div>
           {!words && all.length > 1 && (
             <div className="chips" role="radiogroup" aria-label="Category">

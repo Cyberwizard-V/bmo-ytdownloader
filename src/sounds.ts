@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend";
 import type { Look, Pack, Sound } from "./types";
+import { playUi } from "./ui-sounds";
 
 /** True while a sound is being dragged out, so BMO doesn't offer to convert it when it passes over its own window. */
 export let draggingOut = false;
@@ -84,6 +85,9 @@ export function usePlayer(onError: (e: unknown) => void) {
   return { playing, play, stop, volume: muted ? 0 : volume, changeVolume, toggleMute };
 }
 
+/** The empty slot after the last pack, where you make your own. */
+export const NEW = "+";
+
 /** Lives as long as the window, so a pack keeps installing while you look at another tab. */
 export function useSounds(onError: (e: unknown) => void) {
   const [packs, setPacks] = useState<Pack[] | null>(null);
@@ -110,10 +114,11 @@ export function useSounds(onError: (e: unknown) => void) {
 
   const install = useCallback(async (pack: Pack) => {
     const id = pack.id!;
+    // Now and not at the end, or you'd be pulled away from what you're looking at by then.
+    setSelected(pack.title);
     setProgress((p) => ({ ...p, [id]: 0 }));
     try {
       await backend.installPack(id);
-      setSelected(pack.title);
     } catch (e) {
       onError(e);
     }
@@ -126,6 +131,7 @@ export function useSounds(onError: (e: unknown) => void) {
     setRemoving(pack.title);
     const gone = await backend.removePack(pack.title).then(() => true, (e) => { onError(e); return false; });
     await load();
+    if (gone) playUi("remove");
     setRemoving(null);
     return gone;
   }, [load, onError]);
@@ -153,8 +159,17 @@ export function useSounds(onError: (e: unknown) => void) {
   }, [load, onError]);
 
   const installed = packs?.filter((p) => p.sounds.length) ?? [];
-  const current = installed.find((p) => p.title === selected) ?? installed[0] ?? null;
-  return { packs, installed, current, progress, leaving, setLeaving, removing, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
+  // What you can stop at in the select screen: every pack, and then the empty slot.
+  const slots = [...(packs ?? []).map((p) => p.title), NEW];
+  const first = Math.max(0, slots.indexOf(installed[0]?.title));
+  const at = selected !== null && slots.includes(selected) ? slots.indexOf(selected) : first;
+  /** The pack in front, installed or not. Null at the empty slot. */
+  const front = packs?.[at] ?? null;
+  /** The pack in front when you have it, so its sounds can be shown. */
+  const current = front?.sounds.length ? front : null;
+  /** To the next or previous one, and around at the ends. */
+  const step = (by: number) => setSelected(slots[(at + by + slots.length) % slots.length]);
+  return { packs, installed, slots, at, front, step, current, progress, leaving, setLeaving, removing, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
 }
 
 export type Sounds = ReturnType<typeof useSounds>;

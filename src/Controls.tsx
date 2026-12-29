@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
+import { playUi } from "./ui-sounds";
 
-/** The front of BMO's body. Everything except the D-pad does something. */
+/** The front of BMO's body. The D-pad only does something when there's something to browse. */
 export function Controls(props: {
   dir: string;
   /** Shown instead of a folder when there isn't a single one. */
@@ -14,12 +15,21 @@ export function Controls(props: {
   onOpenDir: () => void;
   onUpdate: () => void;
   onPaste: () => void;
+  /** The D-pad's left and right go through something: -1 or 1. */
+  onStep?: (by: number) => void;
 }) {
   return (
     <footer className="controls">
-      <svg className="dpad" viewBox="0 0 60 60" aria-hidden>
-        <path d="M21 3h18v18h18v18H39v18H21V39H3V21h18Z" />
-      </svg>
+      <div className="dpad-pad">
+        <svg className="dpad" viewBox="0 0 60 60" aria-hidden>
+          <path d="M21 3h18v18h18v18H39v18H21V39H3V21h18Z" />
+        </svg>
+        {props.onStep && ([["left", -1, "M8 1v12L1 7Z"], ["right", 1, "M3 1v12l7-6Z"]] as const).map(([side, by, arrow]) => (
+          <button key={side} className={`dpad-arm ${side}`} data-quiet aria-label={`D-pad ${side}`} title={by < 0 ? "Go to the previous pack" : "Go to the next pack"} onClick={() => { playUi("move"); props.onStep!(by); }}>
+            <svg viewBox="0 0 11 14" aria-hidden><path d={arrow} /></svg>
+          </button>
+        ))}
+      </div>
       <button className="slot" onClick={props.onPickDir} title={props.dirNote ?? props.dir}>
         <span className="slot-opening">
           {/* A new folder drops into the slot as the old cartridge ejects. */}

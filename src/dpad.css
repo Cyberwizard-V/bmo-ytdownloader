@@ -1,0 +1,18 @@
+/* The yellow D-pad. On the Sounds tab its left and right arms browse the cartridges. */
+.dpad-pad { position: relative; display: grid; flex: none; align-self: center; width: 62px; transition: transform 0.55s var(--spring); }
+.dpad-pad:has(.dpad-arm:active) { transition-duration: 0.06s; }
+/* It dips on the side you press, like a real one. */
+.dpad-pad:has(.dpad-arm.left:active) { transform: perspective(150px) translateY(2px) rotateY(-24deg); }
+.dpad-pad:has(.dpad-arm.right:active) { transform: perspective(150px) translateY(2px) rotateY(24deg); }
+.dpad-pad:has(.dpad-arm:hover) .dpad path { fill: #ffdf6e; }
+.dpad-arm { position: absolute; top: 19px; width: 24px; height: 24px; border-radius: 6px; animation: dpad-mark 0.45s var(--spring) backwards; }
+.dpad-arm.left { left: 1px; }
+.dpad-arm.right { right: 1px; }
+/* The arms are small, so a press right next to one counts too. */
+.dpad-arm::after { content: ""; position: absolute; inset: -10px -3px -10px -8px; }
+.dpad-arm.right::after { inset: -10px -8px -10px -3px; }
+.dpad-arm svg { width: 8px; overflow: visible; fill: var(--ink); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; transition: transform 0.4s var(--spring); }
+.dpad-arm.left:hover svg { transform: translateX(-1.5px); }
+.dpad-arm.right:hover svg { transform: translateX(1.5px); }
+@keyframes dpad-mark { from { opacity: 0; transform: scale(0.3); } }
+@media (max-width: 700px) { .dpad-pad { display: none; } }
