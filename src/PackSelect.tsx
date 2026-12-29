@@ -241,6 +241,7 @@ export function PackSelect(props: {
         </div>
         <button className="deck-step" data-quiet aria-label="Next pack" onClick={() => step(1)}><ChevronRight size={28} strokeWidth={3.4} /></button>
       </div>
+      {front?.id === "glorbi" && <p className="deck-note">Sadly this is not the original Glorbi pack, due to copyright... Hopefully next update! - BMO</p>}
     </section>
   );
 }
