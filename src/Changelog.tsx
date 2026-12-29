@@ -20,8 +20,8 @@ const blocks = (text: string) =>
 
 export function Changelog({ version, onClose }: { version?: string; onClose: () => void }) {
   return (
-    <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className="card dialog news" role="dialog" aria-modal aria-label="What's new in BMO" initial={{ scale: 0.94 }} animate={{ scale: 1 }} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+    <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <motion.div className="card dialog news" role="dialog" aria-modal aria-label="What's new in BMO" initial={{ scale: 0.94 }} animate={{ scale: 1 }}>
         <h2>What's new in BMO</h2>
         <div className="news-list" tabIndex={0}>
           {RELEASES.map((r) => (
@@ -31,7 +31,7 @@ export function Changelog({ version, onClose }: { version?: string; onClose: () 
             </section>
           ))}
         </div>
-        <div className="actions"><button className="primary" autoFocus onClick={onClose}>Nice!</button></div>
+        <div className="actions"><button data-escape className="primary" autoFocus onClick={onClose}>Nice!</button></div>
       </motion.div>
     </motion.div>
   );

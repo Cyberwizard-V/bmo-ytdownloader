@@ -29,7 +29,7 @@ drag = "2.2"
 # Must match the versions wry uses.
 webview2-com = "0.39"
 windows-core = "0.62"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_SystemInformation", "Win32_UI_Shell", "Wdk_System_SystemServices"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_SystemInformation", "Win32_UI_Shell", "Wdk_System_SystemServices"] }
 
 [profile.release]
 strip = true

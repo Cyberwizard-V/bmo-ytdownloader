@@ -15,6 +15,9 @@ struct Pack {
     id: &'static str,
     /// Also the name of its folder.
     title: &'static str,
+    /// What it's for, because the title is a joke.
+    kind: &'static str,
+    /// What's in it.
     about: &'static str,
     count: usize,
     bytes: u64,
@@ -27,7 +30,8 @@ const FROM: &str =
 const PACKS: [Pack; 4] = [
     Pack {
         id: "memes",
-        title: "Memes and comedy",
+        title: "Technically Funny",
+        kind: "Memes and comedy",
         about: "Boings, fails, cats and silly voices",
         count: 66,
         bytes: 20_607_677,
@@ -35,7 +39,8 @@ const PACKS: [Pack; 4] = [
     },
     Pack {
         id: "editing",
-        title: "Video editing",
+        title: "Fix It in Post",
+        kind: "Video editing",
         about: "Whooshes, booms, risers and pops",
         count: 62,
         bytes: 18_129_155,
@@ -43,7 +48,8 @@ const PACKS: [Pack; 4] = [
     },
     Pack {
         id: "games",
-        title: "Games and streams",
+        title: "Skill Issue",
+        kind: "Games and streams",
         about: "Coins, wins, lasers and an announcer",
         count: 64,
         bytes: 12_064_859,
@@ -52,7 +58,8 @@ const PACKS: [Pack; 4] = [
     Pack {
         id: "glorbi",
         title: "Glorbipack",
-        about: "Inspired by GlorbiVT's sound picks",
+        kind: "Inspired by GlorbiVT",
+        about: "Adventures, memes, animals and horror",
         count: 76,
         bytes: 20_259_380,
         sha256: "49840d1d90c70ea26e5e8166e87db1142b5fe92917aced34074c9b3b641bc36b",
@@ -111,7 +118,8 @@ pub struct Shelf {
     /// Set for the packs BMO can download.
     id: Option<&'static str>,
     title: String,
-    about: &'static str,
+    kind: &'static str,
+    about: String,
     count: usize,
     bytes: u64,
     /// Only packs of your own have one.
@@ -148,19 +156,16 @@ fn inside(dir: &Path) -> Vec<PathBuf> {
     all
 }
 
-/// Every sound in a folder with its category: the folder's own first, then each subfolder's.
+/// Every sound in a pack with its category, the folder's own first. Unpacking a ZIP often
+/// puts everything one folder deeper, and those sounds should still show up.
 fn audio_in(dir: &Path) -> Vec<(String, PathBuf)> {
-    let (folders, files): (Vec<_>, Vec<_>) = inside(dir).into_iter().partition(|p| p.is_dir());
-    let loose = files.into_iter().map(|f| (String::new(), f));
-    let sorted = folders.into_iter().flat_map(|folder| {
-        let category = folder.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        inside(&folder).into_iter().filter(|p| p.is_file()).map(move |f| (category.clone(), f))
-    });
-    loose.chain(sorted).filter(|(_, f)| is_audio(f)).take(MOST).collect()
+    let mut all = everything(dir);
+    all.sort_by_key(|(category, _)| !category.is_empty());
+    all.truncate(MOST);
+    all
 }
 
-/// Every sound at any depth, with the folder it's directly in. For adding and removing,
-/// where nothing may be overlooked. Doesn't follow links to other places.
+/// Every sound at any depth, with the folder it's directly in. Doesn't follow links to other places.
 fn walk(dir: &Path, category: &str, depth: usize, found: &mut Vec<(String, PathBuf)>) {
     for path in inside(dir) {
         let Ok(kind) = path.symlink_metadata() else { continue };
@@ -183,8 +188,15 @@ fn everything(dir: &Path) -> Vec<(String, PathBuf)> {
 /// small parts instead of the whole file, so a full pack takes no time.
 fn wav_shape(path: &Path) -> Option<(f64, Vec<u8>)> {
     use std::io::{Read, Seek, SeekFrom};
+    use std::os::windows::fs::MetadataExt;
+    use windows_sys::Win32::Storage::FileSystem::*;
+    const ONLY_ONLINE: u32 = FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_OPEN | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS;
     const BARS: u64 = 28;
     if !path.extension()?.eq_ignore_ascii_case("wav") {
+        return None;
+    }
+    // OneDrive can keep a file only online. Reading it would download the whole thing.
+    if path.metadata().ok()?.file_attributes() & ONLY_ONLINE != 0 {
         return None;
     }
     let mut file = File::open(path).ok()?;
@@ -218,11 +230,24 @@ fn sounds_in(dir: &Path) -> Vec<Sound> {
         .collect()
 }
 
+/// Says what's in a pack of your own, from the names of its folders.
+fn about(sounds: &[Sound]) -> String {
+    let mut names: Vec<&str> = sounds.iter().map(|s| s.category.as_str()).filter(|c| !c.is_empty()).collect();
+    names.dedup();
+    match names.as_slice() {
+        [] => "From sounds on your PC".into(),
+        [one] => one.to_string(),
+        [first @ .., last] if first.len() < 3 => format!("{} and {last}", first.join(", ")),
+        [a, b, ..] => format!("{a}, {b} and more"),
+    }
+}
+
 fn shelves(root: &Path) -> Vec<Shelf> {
     let known = PACKS.iter().map(|p| Shelf {
         id: Some(p.id),
         title: p.title.into(),
-        about: p.about,
+        kind: p.kind,
+        about: p.about.into(),
         count: p.count,
         bytes: p.bytes,
         look: None,
@@ -235,7 +260,7 @@ fn shelves(root: &Path) -> Vec<Shelf> {
         }
         let sounds = sounds_in(&dir);
         let look = Look::of(&dir);
-        (!sounds.is_empty()).then(|| Shelf { id: None, title, about: "Your own pack", count: sounds.len(), bytes: 0, look, sounds })
+        (!sounds.is_empty()).then(|| Shelf { id: None, title, kind: "Your own pack", about: about(&sounds), count: sounds.len(), bytes: 0, look, sounds })
     });
     known.chain(own).collect()
 }
@@ -295,8 +320,15 @@ fn unpack(archive: &Path, target: &Path) -> Result<(), String> {
 
 /// Moves an unpacked pack into place. When part of it is already there, only what's missing.
 fn settle(staging: &Path, target: &Path) -> Result<(), String> {
-    if !target.exists() {
-        return std::fs::rename(staging, target).map_err(|e| e.to_string());
+    // A virus scanner or OneDrive often holds a new file for just a moment, and then the folder can't move.
+    for wait in [0, 200, 400, 800] {
+        std::thread::sleep(std::time::Duration::from_millis(wait));
+        if target.exists() {
+            break;
+        }
+        if std::fs::rename(staging, target).is_ok() {
+            return Ok(());
+        }
     }
     for (category, sound) in everything(staging) {
         let to = target.join(category).join(sound.file_name().unwrap_or_default());
@@ -335,9 +367,12 @@ pub struct Made {
 /// Copies files, or everything in a folder, into a pack. With a look it's a new pack,
 /// and without one the sounds are added to a pack you already have.
 #[tauri::command]
-pub async fn make_pack(handle: AppHandle, name: String, paths: Vec<PathBuf>, look: Option<Look>) -> Result<Made, String> {
-    let title = folder_name(&name)?;
+pub async fn make_pack(handle: AppHandle, app: State<'_, App>, name: String, paths: Vec<PathBuf>, look: Option<Look>) -> Result<Made, String> {
+    // Not while a pack is being removed, and BMO doesn't update halfway through.
+    let _turn = app.packing.lock().await;
     let root = root(&handle)?;
+    // A pack you already have can be a folder you put there yourself, with any name.
+    let title = if look.is_some() { folder_name(&name)? } else { find_pack(&root, &name)?.file_name().unwrap_or_default().to_string_lossy().into_owned() };
     if PACKS.iter().any(|p| p.title.eq_ignore_ascii_case(&title)) {
         return Err(format!("BMO already has a pack called {title}. Pick another name."));
     }
@@ -539,6 +574,13 @@ mod tests {
         assert_eq!(all.iter().filter(|s| s.id.is_some() && s.sounds.is_empty()).count(), PACKS.len());
         let mine: Vec<_> = all.last().unwrap().sounds.iter().map(|s| (s.category.as_str(), s.name.as_str())).collect();
         assert_eq!(mine, [("", "a (2)"), ("", "a"), ("", "b"), ("Cats", "meow"), ("Loud", "roar")]);
+        // An unpacked ZIP is often a folder in a folder.
+        std::fs::create_dir_all(root.join("Zip/Zip/Dogs")).unwrap();
+        std::fs::write(root.join("Zip/Zip/Dogs/woof.mp3"), "x").unwrap();
+        let zip = shelves(&root).pop().unwrap();
+        assert_eq!((zip.title.as_str(), zip.sounds[0].category.as_str(), zip.sounds.len()), ("Zip", "Dogs", 1));
+        assert_eq!(zip.about, "Dogs");
+        assert_eq!(all.last().unwrap().about, "Cats and Loud");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

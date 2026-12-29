@@ -18,7 +18,7 @@ export function QuickBar({ now, onChange }: { now: Choice; onChange: (patch: Par
     <div className="quickbar">
       <div className="with-info">
         <Switch on={now.quick} onChange={(quick) => onChange({ quick })}>Quick download</Switch>
-        <Info about="Quick download">
+        <Info label="What is Quick download?">
           <span><b>On:</b> paste a video link and BMO downloads it right away, in the format and speed chosen here.</span>
           <span><b>Off:</b> BMO shows you the video first. You pick the quality, then press Download.</span>
           <span>Playlists always let you pick videos first.</span>

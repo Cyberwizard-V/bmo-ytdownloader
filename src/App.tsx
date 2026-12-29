@@ -108,13 +108,14 @@ export function App() {
   const forPack = useStable(() => tab === "sounds" || sounds.making !== null);
   const addFiles = useStable((paths: string[]) => {
     if (forPack()) {
+      if (sounds.copying) return report("BMO is still copying sounds. Drop these again in a moment.");
       sounds.setStyling(null);
       sounds.setLeaving(null);
       sounds.setMaking([...new Set((sounds.making ?? []).concat(paths))]);
     }
     else void convert.add(paths);
   });
-  activeRef.current = activeCount + convert.active + Object.keys(sounds.progress).length;
+  activeRef.current = activeCount + convert.active + Object.keys(sounds.progress).length + sounds.copying;
 
   useEffect(listenForUi, []);
   useEffect(() => {
@@ -137,14 +138,24 @@ export function App() {
   const covered = popups > 0;
   useEffect(() => {
     if (!covered) return;
-    const behind = document.querySelectorAll(".titlebar, .screen, .controls");
-    behind.forEach((e) => e.toggleAttribute("inert", true));
     return () => {
-      behind.forEach((e) => e.toggleAttribute("inert", false));
       const back = lastFocus.current?.isConnected ? lastFocus.current : document.querySelector<HTMLElement>(".deck-mark[aria-current]");
       back?.focus({ preventScroll: true });
     };
   }, [covered]);
+  // With two popups you only see the last one. When it goes, the one under it takes over.
+  useEffect(() => {
+    const top = [...document.querySelectorAll(".scrim")].at(-1);
+    if (top && !top.contains(document.activeElement)) top.querySelector<HTMLElement>("input, button:enabled")?.focus();
+  }, [popups]);
+  // Escape does what the popup's own button does, wherever the focus is.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.repeat) [...document.querySelectorAll(".scrim")].at(-1)?.querySelector<HTMLElement>("[data-escape]")?.click();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Progress ticks many times a second; only write history when a state changes.
   const signature = items.map((i) => i.id + i.state).join();
@@ -279,8 +290,8 @@ export function App() {
   useEffect(() => {
     if (!ready) return;
     const accept = (text: string) => {
-      // Behind an open pack dialog you wouldn't see it.
-      if (!parseLink(text) || document.querySelector(".pack-dialog")) return false;
+      // Behind an open popup you wouldn't see it.
+      if (!parseLink(text) || document.querySelector(".scrim")) return false;
       setTab("home");
       setLink(text.trim());
       void look(text);
@@ -440,8 +451,8 @@ export function App() {
 
   return (
     <>
-      <TitleBar tab={tab} onTab={ready ? setTab : undefined} onNews={() => setNews(true)} />
-      <div className="screen">
+      <TitleBar covered={covered} tab={tab} onTab={ready ? setTab : undefined} onNews={() => setNews(true)} />
+      <div className="screen" inert={covered}>
       {festive && <Decorations />}
       <AnimatePresence mode="wait">
         {ready === false && <Setup key="setup" onReady={() => setReady(true)} onReport={openReport} />}
@@ -577,6 +588,7 @@ export function App() {
       </div>
       {ready && settings && (
         <Controls
+          covered={covered}
           dir={tab === "convert" ? convert.folder : tab === "sounds" ? "Music\\BMO sounds" : settings.dir}
           dirNote={tab === "convert" && convert.choice.beside ? "Next to the originals" : undefined}
           dirLabel={tab === "sounds" ? "Your sounds. Click to open" : undefined}
@@ -599,43 +611,48 @@ export function App() {
             {toast}
           </motion.div>
         )}
-        {offer && newer && (
-          <motion.div key="offer" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <motion.div className="card dialog" role="alertdialog" aria-label="Update BMO" initial={{ scale: 0.94 }} animate={{ scale: 1 }} onKeyDown={(e) => e.key === "Escape" && offer.percent === null && setOffer(null)}>
-              <h2>BMO {newer.version} is here</h2>
-              <p>{offer.percent === null ? "BMO downloads it from GitHub, then restarts." : `Downloading, ${offer.percent}%. BMO restarts by itself.`}</p>
-              <div className="actions">
-                <button className="secondary" disabled={offer.percent !== null} onClick={() => setOffer(null)}>Later</button>
-                <button className="primary" autoFocus disabled={offer.percent !== null} onClick={installUpdate}>Update and restart</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-        {sounds.making && <PackDialog key="pack" sounds={sounds} onError={report} onNote={setToast} />}
-        {sounds.styling && <LookDialog key="look" sounds={sounds} />}
-        {sounds.leaving && <RemoveDialog key="remove" sounds={sounds} onNote={setToast} />}
-        {news && <Changelog key="news" version={loaded?.version} onClose={() => setNews(false)} />}
-        {reporting && <ReportDialog key="report" onClose={() => setReporting(false)} onError={report} onCopied={setToast} />}
-        {confirmQuit && (
-          <motion.div key="quit" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <motion.div
-              className="card dialog"
-              role="alertdialog"
-              aria-label="Quit BMO?"
-              initial={{ scale: 0.94 }}
-              animate={{ scale: 1 }}
-              onKeyDown={(e) => e.key === "Escape" && setConfirmQuit(false)}
-            >
-              <h2>BMO is still busy. Quit anyway?</h2>
-              <p>Unfinished downloads, conversions and sound packs will have to start over.</p>
-              <div className="actions">
-                <button className="secondary" onClick={() => backend.quit()}>Quit</button>
-                <button className="primary" autoFocus onClick={() => setConfirmQuit(false)}>Keep going</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
       </AnimatePresence>
+      {/* Only the dark behind a popup fades out. A fading popup would still be there when you open it again. */}
+      <AnimatePresence>
+        {covered && <motion.div key="shade" className="shade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />}
+      </AnimatePresence>
+      {offer && newer && (
+        <motion.div key="offer" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <motion.div className="card dialog" role="alertdialog" aria-modal aria-describedby="offer-text" aria-label="Update BMO" initial={{ scale: 0.94 }} animate={{ scale: 1 }}>
+            <h2>BMO {newer.version} is here</h2>
+            <p id="offer-text">{offer.percent === null ? "BMO downloads it from GitHub, then restarts." : `Downloading, ${offer.percent}%. BMO restarts by itself.`}</p>
+            <div className="actions">
+              <button data-escape className="secondary" disabled={offer.percent !== null} onClick={() => setOffer(null)}>Later</button>
+              <button className="primary" autoFocus disabled={offer.percent !== null} onClick={installUpdate}>Update and restart</button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+      {sounds.making && <PackDialog key="pack" sounds={sounds} onError={report} onNote={setToast} />}
+      {sounds.styling && <LookDialog key="look" sounds={sounds} />}
+      {sounds.leaving && <RemoveDialog key="remove" sounds={sounds} onNote={setToast} />}
+      {news && <Changelog key="news" version={loaded?.version} onClose={() => setNews(false)} />}
+      {reporting && <ReportDialog key="report" onClose={() => setReporting(false)} onError={report} onCopied={setToast} />}
+      {confirmQuit && (
+        <motion.div key="quit" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <motion.div
+            className="card dialog"
+            role="alertdialog"
+            aria-modal
+            aria-describedby="quit-text"
+            aria-label="Quit BMO?"
+            initial={{ scale: 0.94 }}
+            animate={{ scale: 1 }}
+          >
+            <h2>BMO is still busy. Quit anyway?</h2>
+            <p id="quit-text">Unfinished downloads, conversions and sound packs will have to start over.</p>
+            <div className="actions">
+              <button className="secondary" onClick={() => backend.quit()}>Quit</button>
+              <button data-escape className="primary" autoFocus onClick={() => setConfirmQuit(false)}>Keep going</button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
     </>
   );
 }

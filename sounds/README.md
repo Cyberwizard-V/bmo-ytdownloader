@@ -12,14 +12,14 @@ The packs avoid AI-made sounds: we checked where each source got its sounds, and
 or show clear signs of it. A few makers don't say how they made theirs.
 
 Only add sounds here when their maker allows sharing them and didn't make them with AI.
-Clips from shows, games and songs don't belong here.
+Clips from shows, games and songs don't belong here, unless their makers gave them away for free use, like the Warfork sounds.
 
 Thanks to Soundza, Ben Burnes, rubberduck, Kenney, The Motion Monkey, MadameBerry, CaptSubtle, MissLav, Team Forbidden
 (Warfork), Immorpher, Karoryfer Samples, Sam Gossner, Fugue State Audio, garsipal, Code for FUKUI, lavender.pet, Barty-Bart,
 the Freesound recordists qubodup, Xinematix, Halgrimm, Sky_Motion and cabled_mess, and everyone else who gave their sounds
 away.
 
-## Memes and comedy
+## Technically Funny: memes and comedy
 
 | Sound | Category | Comes from |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ away.
 | Applause | Real life | `soundkit/sfx/crowd-clapping.wav` |
 | Alarm | Real life | `redeclipse-ambience/alarm.ogg` |
 
-## Video editing
+## Fix It in Post: video editing
 
 | Sound | Category | Comes from |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ away.
 | Playful sting | Sparkles and stings | `lavender-cc0-sounds/kenney_musicjingles/Audio/Pizzicato jingles/jingles_PIZZI07.ogg` |
 | Tech sting | Sparkles and stings | `soundkit/sfx/sci-fi-success-chime.wav` |
 
-## Games and streams
+## Skill Issue: games and streams
 
 | Sound | Category | Comes from |
 | --- | --- | --- |

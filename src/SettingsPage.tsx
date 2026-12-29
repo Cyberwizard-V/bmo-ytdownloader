@@ -98,7 +98,7 @@ export function SettingsPage(props: {
                     style={{ "--level": `${s.volume}%` } as CSSProperties}
                     onChange={(e) => onChange({ volume: Number(e.target.value) })}
                     onPointerUp={hear}
-                    onKeyUp={hear}
+                    onKeyUp={(e) => /^(Arrow|Page|Home|End)/.test(e.key) && hear()}
                   />
                   <output>{s.volume}%</output>
                 </span>

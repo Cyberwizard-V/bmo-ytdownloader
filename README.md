@@ -99,7 +99,8 @@ The **Sounds** tab holds optional sound packs. Go through them with the arrow ke
 
 <p align="center"><img src="docs/sounds.png" alt="The Sounds tab, with sound packs as game cartridges and the Glorbipack's alien cat in front" width="736"></p>
 
-- Every sound in BMO's packs is free to use, also in videos that earn money. [Where they come from](sounds/README.md)
+- **Technically Funny** is for memes, **Fix It in Post** for video editing, **Skill Issue** for games and streams, and the **Glorbipack** is inspired by GlorbiVT's sound picks.
+- Every sound in BMO's packs is free to use, also in videos that earn money. We checked every source, and left out what was or looked AI-made. [Where they come from](sounds/README.md)
 - **Your own pack** is made from sounds or folders on your PC. Pick an icon and a color for its cartridge.
 - Removed packs go to the Recycle Bin, and you can always get BMO's packs again.
 
@@ -167,6 +168,7 @@ Run the tests with `cargo test --manifest-path src-tauri/Cargo.toml`. If a build
 | `src-tauri/src/info.rs` | Looking up links |
 | `src-tauri/src/download.rs` | Queue, progress, cancelling and saving |
 | `src-tauri/src/convert.rs` | Converting files with FFmpeg |
+| `src-tauri/src/sounds.rs` | Getting, making and removing sound packs |
 | `src-tauri/src/settings.rs` | The settings file |
 | `src-tauri/src/updater.rs` | Updating BMO from GitHub releases |
 | `src-tauri/src/youtube.rs` | What to do when YouTube refuses this network |
@@ -175,11 +177,13 @@ Run the tests with `cargo test --manifest-path src-tauri/Cargo.toml`. If a build
 | `src-tauri/src/tether.rs` | Makes sure nothing keeps running after BMO closes |
 | `src/Bmo.tsx`, `src/Controls.tsx` | BMO's face and buttons |
 | `public/boot.css`, `src/boot.ts` | The wake-up animation |
+| `src/SoundsPage.tsx`, `src/PackSelect.tsx` | The Sounds tab and its select screen |
+| `sounds/`, `public/ui/` | The sound packs, and the sounds of BMO's buttons |
 | `src/styles.css` | The look, with BMO's colors at the top |
 | `src/backend.ts` | The only file that talks to Rust |
 | `src-tauri/installer/` | The installer's look and words |
 
-Pushing a tag such as `v0.3.1`, or pressing **Run workflow** on the [Release workflow](https://github.com/Cyberwizard-V/bmo-ytdownloader/actions/workflows/release.yml), builds and publishes a release. Its notes come from `docs/releases/`, and so does the changelog behind BMO's **?** button, so every new version needs a file there.
+Pushing a tag such as `v0.3.3`, or pressing **Run workflow** on the [Release workflow](https://github.com/Cyberwizard-V/bmo-ytdownloader/actions/workflows/release.yml), builds and publishes a release. Its notes come from `docs/releases/`, and so does the changelog behind BMO's **?** button, so every new version needs a file there.
 
 </details>
 
@@ -189,7 +193,7 @@ Releases aren't signed yet. Until they are, compare your download with `SHA256SU
 
 - **Author, reviewer and approver:** [Cyberwizard-V](https://github.com/Cyberwizard-V)
 - **Error log:** BMO notes its last 30 errors on your own PC. Links, file and folder names, addresses and your account name are taken out before anything is written down. Nothing is sent unless you do it yourself, and you see all of it first.
-- **Privacy:** BMO collects nothing about you. It contacts the site of the link you give it, and GitHub for its tools and updates. You can turn off looking for new versions of BMO in **Settings**. The download engine still checks GitHub for updates every few days.
+- **Privacy:** BMO collects nothing about you. It contacts the site of the link you give it, and GitHub for its tools, updates and sound packs. You can turn off looking for new versions of BMO in **Settings**. The download engine still checks GitHub for updates every few days.
 
 ## Made with AI
 

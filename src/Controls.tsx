@@ -3,6 +3,8 @@ import { playUi } from "./ui-sounds";
 
 /** The front of BMO's body. The D-pad only does something when there's something to browse. */
 export function Controls(props: {
+  /** There's a popup over it. */
+  covered: boolean;
   dir: string;
   /** Shown instead of a folder when there isn't a single one. */
   dirNote?: string;
@@ -19,7 +21,7 @@ export function Controls(props: {
   onStep?: (by: number) => void;
 }) {
   return (
-    <footer className="controls">
+    <footer className="controls" inert={props.covered}>
       <div className="dpad-pad">
         <svg className="dpad" viewBox="0 0 60 60" aria-hidden>
           <path d="M21 3h18v18h18v18H39v18H21V39H3V21h18Z" />

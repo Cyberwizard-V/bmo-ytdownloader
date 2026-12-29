@@ -41,14 +41,14 @@ const fakeSounds = (pack: string, groups: Record<string, string[]>) =>
       shape: Array.from({ length: 28 }, (_, i) => Math.round(255 * Math.abs(Math.sin(i * (0.4 + ((n * 3 + g) % 7) / 9))) * (1 - i / (22 + ((n * 5) % 14))) ** 2)),
     })));
 const packs: (Pack & { inside: Pack["sounds"] })[] = [
-  { id: "memes", title: "Memes and comedy", about: "Boings, fails, cats and silly voices", count: 66, bytes: 20_607_677, look: null, sounds: [], inside: fakeSounds("Memes and comedy", {
+  { id: "memes", title: "Technically Funny", kind: "Memes and comedy", about: "Boings, fails, cats and silly voices", count: 66, bytes: 20_607_677, look: null, sounds: [], inside: fakeSounds("Technically Funny", {
     "Animals and bodies": ["Angry dog", "Burp", "Hungry cat", "Snore", "Tiny meow", "Trevor the cat"],
     Cartoon: ["Boing, short", "Boioioing", "Bonk", "Falling down the stairs", "Slide whistle down", "Slide whistle up", "Squeaky pop"],
     Punchlines: ["Ba dum tss", "Cheap fanfare", "Dramatic braam", "Drum roll", "Party horn fail", "Wah wah wah"],
   }) },
-  { id: "editing", title: "Video editing", about: "Whooshes, booms, risers and pops", count: 62, bytes: 18_129_155, look: null, sounds: [], inside: fakeSounds("Video editing", { Risers: ["Riser, short", "Riser, 2 s"], Whooshes: ["Swish", "Whoosh, fast and hard", "Space swoosh"] }) },
-  { id: "games", title: "Games and streams", about: "Coins, wins, lasers and an announcer", count: 64, bytes: 12_064_859, look: null, sounds: [], inside: fakeSounds("Games and streams", { Announcer: ["Fight!", "Flawless victory"], "Coins and pickups": ["Coin", "Poker chips"] }) },
-  { id: "glorbi", title: "Glorbipack", about: "Inspired by GlorbiVT's sound picks", count: 76, bytes: 20_259_380, look: null, sounds: [], inside: fakeSounds("Glorbipack", {
+  { id: "editing", title: "Fix It in Post", kind: "Video editing", about: "Whooshes, booms, risers and pops", count: 62, bytes: 18_129_155, look: null, sounds: [], inside: fakeSounds("Fix It in Post", { Risers: ["Riser, short", "Riser, 2 s"], Whooshes: ["Swish", "Whoosh, fast and hard", "Space swoosh"] }) },
+  { id: "games", title: "Skill Issue", kind: "Games and streams", about: "Coins, wins, lasers and an announcer", count: 64, bytes: 12_064_859, look: null, sounds: [], inside: fakeSounds("Skill Issue", { Announcer: ["Fight!", "Flawless victory"], "Coins and pickups": ["Coin", "Poker chips"] }) },
+  { id: "glorbi", title: "Glorbipack", kind: "Inspired by GlorbiVT", about: "Adventures, memes, animals and horror", count: 76, bytes: 20_259_380, look: null, sounds: [], inside: fakeSounds("Glorbipack", {
     "Adventure games": ["Creaky hinge", "Ghost train", "Portal", "Revive"], Memes: ["Deep boom with reverb", "Fart with reverb", "Meow meow", "Open up, it's the cops"], "Voices and reactions": ["Falling to doom", "Gasp", "Losing it"],
   }) },
 ];
@@ -197,7 +197,7 @@ export const mock: Backend = {
     const added = fakeSounds(`${name} ${Date.now()}`, { "": paths.map((p) => p.split("\\").pop()!.replace(/\.\w+$/, "")) });
     const known = packs.find((p) => p.title === name);
     if (known) known.sounds = known.sounds.concat(added);
-    else packs.push({ id: null, title: name, about: "Your own pack", count: added.length, bytes: 0, look, sounds: added, inside: added });
+    else packs.push({ id: null, title: name, kind: "Your own pack", about: "From sounds on your PC", count: added.length, bytes: 0, look, sounds: added, inside: added });
     return { title: name, count: added.length, skipped: 0 };
   },
   stylePack: async (title, look) => { packs.find((p) => p.title === title)!.look = look; },

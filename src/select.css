@@ -15,6 +15,14 @@
 .menu-count { flex: none; display: flex; align-items: baseline; font-size: 0.84rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .menu-count b { margin-left: 8px; font-size: 1.5rem; font-weight: 700; line-height: 1; letter-spacing: 0; color: var(--glow); animation: count-in 0.35s var(--spring); }
 .menu-count i { font-style: normal; font-size: 1rem; letter-spacing: 0; opacity: 0.75; }
+.menu-top .info-button { color: var(--ink); }
+/* It opens to the left, because the button is at the right edge. */
+.menu-top .bubble { left: auto; right: -14px; width: min(370px, 74vw); gap: 7px; color: var(--ink); font-size: 0.92rem; line-height: 1.35; transform-origin: calc(100% - 27px) -10px; }
+.menu-top .bubble::before { left: auto; right: 17px; }
+.menu .bubble :focus-visible { outline-color: var(--ink); }
+.bubble-title { font-size: 1.08rem; }
+.bubble small { color: var(--muted); font-size: 0.84rem; }
+.bubble-link { justify-self: start; height: auto; padding: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 @keyframes count-in { from { transform: translateY(-7px) scale(1.2); } }
 
 .carts { position: relative; height: calc(var(--h) + 13px); touch-action: pan-y; }
@@ -56,8 +64,9 @@
 .cart-grip { flex: none; align-self: center; width: 42%; height: 9px; margin: 11px 0 10px; border-block: 3px solid var(--ink); border-radius: 2px; opacity: 0.8; }
 .cart-label { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: var(--line); border-radius: 12px; background: var(--paper); }
 .cart-picture { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; border-bottom: var(--line); }
-.cart-title { flex: none; display: grid; place-items: center; height: 43px; padding: 0 6px; font-size: 0.93rem; line-height: 1.12; text-align: center; }
-.cart-title b { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-weight: 600; }
+.cart-title { flex: none; display: grid; align-content: center; justify-items: center; gap: 1px; height: 49px; padding: 0 5px; font-size: 0.93rem; line-height: 1.1; text-align: center; }
+.cart-title small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.73rem; font-weight: 500; }
+.cart-title b { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-weight: 600; text-wrap: balance; }
 /* The gold contacts, which disappear into the slot. */
 .cart-pins { flex: none; align-self: center; width: 76%; height: 11px; margin-top: 9px; border: 2px solid var(--ink); border-bottom: 0; border-radius: 4px 4px 0 0; background: repeating-linear-gradient(90deg, var(--yellow) 0 7px, var(--ink) 7px 9px); }
 
@@ -115,6 +124,7 @@
 @media (max-width: 760px), (max-height: 660px) {
   .menu { --w: 114px; --h: 142px; --near: 114px; --more: 78px; }
   .menu-top { height: 40px; padding-top: 5px; }
+  .menu-top .bubble { width: min(430px, 76vw); gap: 4px; padding: 9px 14px; font-size: 0.85rem; }
   .menu-face { width: 42px; height: 32px; }
   .menu-face .face { width: 28px; }
   .menu-top h1 { font-size: 1.02rem; }
@@ -122,6 +132,7 @@
   .cart-body { padding: 0 8px; }
   .cart-grip { height: 8px; margin: 7px 0 6px; }
   .cart-title { height: 35px; padding: 0 4px; font-size: 0.8rem; }
+  .cart-title small { display: none; }
   .cart-pins { height: 8px; margin-top: 6px; }
   .cart[data-in] .cart-lift { transform: translateY(17px); }
   .cart-remove { top: 1px; right: 2px; height: 24px; }

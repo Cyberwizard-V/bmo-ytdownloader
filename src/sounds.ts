@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { backend } from "./backend";
 import type { Look, Pack, Sound } from "./types";
 import { playUi } from "./ui-sounds";
@@ -64,6 +64,8 @@ export function usePlayer(onError: (e: unknown) => void) {
       audio.volume = loud.current;
       audio.onended = () => mine === turn.current && stop();
       await audio.play();
+      // The play/pause key on a keyboard pauses it too, and a damaged file stops halfway.
+      audio.onpause = audio.onerror = () => mine === turn.current && stop();
       if (mine === turn.current) setPlaying({ path, seconds: Number.isFinite(audio.duration) ? audio.duration : 0 });
     } catch (e) {
       if (mine !== turn.current) return;
@@ -83,6 +85,38 @@ export function usePlayer(onError: (e: unknown) => void) {
   }, [volume, changeVolume]);
 
   return { playing, play, stop, volume: muted ? 0 : volume, changeVolume, toggleMute };
+}
+
+const drawn = new Map<string, Drawn>();
+type Drawn = { seconds: number; shape: number[] };
+let drawing: Promise<unknown> = Promise.resolve();
+
+/** Draws a sound BMO's own side can't, like an MP3. One at a time, and only when you can see it. */
+export function useDrawn(sound: Sound, tile: RefObject<HTMLElement | null>): Drawn | null {
+  const [mine, setMine] = useState(() => drawn.get(sound.path) ?? null);
+  useEffect(() => {
+    if (sound.shape.length || drawn.has(sound.path)) return;
+    let gone = false;
+    const seen = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      seen.disconnect();
+      drawing = drawing.then(async () => {
+        if (gone) return;
+        const bytes = await backend.readSound(sound.path);
+        // A long song would take a lot of memory just for a drawing.
+        if (bytes.byteLength > 3e6) return;
+        const audio = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(bytes);
+        const samples = audio.getChannelData(0), part = samples.length / 28;
+        const shape = Array.from({ length: 28 }, (_, i) => Math.min(255, 255 * samples.subarray(i * part, (i + 1) * part).reduce((top, x) => Math.max(top, Math.abs(x)), 0)));
+        const found = { seconds: audio.duration, shape };
+        drawn.set(sound.path, found);
+        if (!gone) setMine(found);
+      }).catch(() => {});
+    });
+    seen.observe(tile.current!);
+    return () => { gone = true; seen.disconnect(); };
+  }, [sound, tile]);
+  return mine;
 }
 
 /** The empty slot after the last pack, where you make your own. No folder can be called this. */
@@ -107,8 +141,8 @@ export function useSounds(onError: (e: unknown) => void) {
   /** The packs couldn't be read. */
   const [failed, setFailed] = useState(false);
 
-  const load = useCallback(() => backend.soundPacks().then(
-    (packs) => { setPacks(packs); setFailed(false); },
+  const load = useCallback((front?: string) => backend.soundPacks().then(
+    (packs) => { setPacks(packs); setFailed(false); if (front) setSelected(front); },
     (e) => { setFailed(true); onError(e); },
   ), [onError]);
 
@@ -133,6 +167,8 @@ export function useSounds(onError: (e: unknown) => void) {
 
   /** True when it's gone. Part of it can be gone either way, so look again. */
   const remove = useCallback(async (pack: Pack) => {
+    // Stay here, also when you never chose it yourself.
+    setSelected((now) => now ?? pack.title);
     setRemoving((all) => [...all, pack.title]);
     const gone = await backend.removePack(pack.title).then(() => true, (e) => { onError(e); return false; });
     await load();
@@ -151,15 +187,20 @@ export function useSounds(onError: (e: unknown) => void) {
     }
   }, [load, onError]);
 
+  /** How many times sounds are being copied into a pack right now. */
+  const [copying, setCopying] = useState(0);
   const make = useCallback(async (name: string, paths: string[], look: Look | null) => {
+    setCopying((n) => n + 1);
     try {
       const made = await backend.makePack(name, paths, look);
-      setSelected(made.title);
-      await load();
+      // Adding can take a while, and by then you may be looking at another pack.
+      await load(look ? made.title : undefined);
       setMaking(null);
       return made;
     } catch (e) {
       onError(e);
+    } finally {
+      setCopying((n) => n - 1);
     }
   }, [load, onError]);
 
@@ -174,7 +215,7 @@ export function useSounds(onError: (e: unknown) => void) {
   const current = front?.sounds.length ? front : null;
   /** To the next or previous one, and around at the ends. */
   const step = (by: number) => setSelected(slots[(at + by + slots.length) % slots.length]);
-  return { packs, failed, installed, slots, at, front, step, current, progress, leaving, setLeaving, removing, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
+  return { packs, failed, installed, slots, at, front, step, current, copying, progress, leaving, setLeaving, removing, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
 }
 
 export type Sounds = ReturnType<typeof useSounds>;

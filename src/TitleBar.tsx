@@ -10,9 +10,9 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "about", label: "About" },
 ];
 
-export function TitleBar({ tab, onTab, onNews }: { tab: Tab; onTab?: (tab: Tab) => void; onNews: () => void }) {
+export function TitleBar({ covered, tab, onTab, onNews }: { covered: boolean; tab: Tab; onTab?: (tab: Tab) => void; onNews: () => void }) {
   return (
-    <header className="titlebar" data-tauri-drag-region>
+    <header className="titlebar" inert={covered} data-tauri-drag-region>
       <span className="wordmark" data-tauri-drag-region>BMO</span>
       <nav className="navtabs">
         {onTab && TABS.map((t) => (

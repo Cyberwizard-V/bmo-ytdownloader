@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 /** An i button that opens a speech bubble. */
-export function Info({ about, children }: { about: string; children: ReactNode }) {
+export function Info({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
   const id = useId();
@@ -21,7 +21,7 @@ export function Info({ about, children }: { about: string; children: ReactNode }
 
   return (
     <span ref={root} className="info">
-      <button type="button" className="info-button" aria-label={`What is ${about}?`} title={`What is ${about}?`} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>i</button>
+      <button type="button" className="info-button" aria-label={label} title={label} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>i</button>
       <AnimatePresence>
         {open && (
           <motion.span

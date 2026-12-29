@@ -174,6 +174,9 @@ export interface Pack {
   /** Null for packs you made yourself. */
   id: string | null;
   title: string;
+  /** What it's for, because the title is a joke. */
+  kind: string;
+  /** What's in it. */
   about: string;
   count: number;
   bytes: number;

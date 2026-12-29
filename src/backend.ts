@@ -10,7 +10,7 @@ interface WebView2Window {
 }
 
 /** The pages BMO can open in your browser. */
-export type Link = "idea" | "code";
+export type Link = "idea" | "code" | "sounds";
 
 const native = {
   engineReady: () => invoke<boolean>("engine_ready"),

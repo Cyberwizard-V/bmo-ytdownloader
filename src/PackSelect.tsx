@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, typ
 import { Face, type Mood } from "./Bmo";
 import { CartridgeArt } from "./CartridgeArt";
 import { formatSize } from "./format";
+import { Info } from "./Info";
 import { Liquid } from "./Liquid";
 import { lookOf } from "./looks";
 import { useStable } from "./smooth";
@@ -21,6 +22,7 @@ export function PackSelect(props: {
   onPick: (title: string) => void;
   onStep: (by: number) => void;
   onRemove: (pack: Pack) => void;
+  onSources: () => void;
 }) {
   const s = props.sounds;
   const { slots, at, front } = s;
@@ -51,11 +53,14 @@ export function PackSelect(props: {
   }
 
   const menu = useRef<HTMLElement>(null);
-  const moved = () => {
-    playUi("move");
-    // From far down in the list, you want to see what you're choosing.
-    menu.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  };
+  const moved = () => playUi("move");
+  // From far down in the list, you want to see what you're choosing. The D-pad steps too.
+  const shown = useRef(at);
+  useEffect(() => {
+    if (shown.current === at) return;
+    shown.current = at;
+    menu.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [at]);
   const step = useStable((by: number) => {
     moved();
     props.onStep(by);
@@ -66,6 +71,8 @@ export function PackSelect(props: {
     props.onPick(title);
   };
   const mark = useRef<HTMLButtonElement>(null);
+  // The focus walks along, or Enter would take you back to where you came from.
+  useEffect(() => { if (document.activeElement?.matches(".deck-mark")) mark.current?.focus({ preventScroll: true }); }, [at]);
   const start = () => {
     if (!front) s.setMaking([]);
     else if (!front.sounds.length && percentOf(front) === undefined) {
@@ -95,6 +102,7 @@ export function PackSelect(props: {
   const swiped = useRef(false);
   const swipe = {
     onPointerDown: (e: PointerEvent) => {
+      if (e.button) return;
       const from = e.clientX;
       swiped.current = false;
       // On the window, because you may let go anywhere.
@@ -130,10 +138,18 @@ export function PackSelect(props: {
         <span className="menu-face"><Face mood={props.mood} /></span>
         <h1 role="status">{props.line}</h1>
         <span className="menu-count" aria-hidden>Select <b key={at}>{at + 1}</b><i>/{slots.length}</i></span>
+        <Info label="Where do these sounds come from?">
+          <b className="bubble-title">Free sounds, no AI</b>
+          <span><b>No AI sounds.</b> We checked every source, and left out what was or looked AI-made.</span>
+          <span><b>Royalty-free.</b> Use them in any video, no credit needed.</span>
+          <span><b>From free sources.</b> Their makers gave them away for everyone to use.</span>
+          <small>This is about BMO's packs, not the ones you make yourself.</small>
+          <button className="bubble-link" onClick={props.onSources}>See every source</button>
+        </Info>
       </header>
 
       <p className="only-heard" role="status">
-        {`${front ? front.title : "Your own pack"}, ${at + 1} of ${slots.length}${!front ? "" : percent !== undefined ? ", downloading" : front.sounds.length ? `, ${count(front.sounds.length)}` : ", not downloaded"}`}
+        {`${front ? `${front.title}, ${front.kind}` : "Your own pack"}, ${at + 1} of ${slots.length}${!front ? "" : percent !== undefined ? ", downloading" : front.sounds.length ? `, ${count(front.sounds.length)}` : ", not downloaded"}`}
       </p>
 
       <div className="carts" onWheel={onWheel} {...swipe}>
@@ -178,7 +194,7 @@ export function PackSelect(props: {
                       {pack ? <CartridgeArt id={pack.id} look={pack.look} /> : <Plus size={46} strokeWidth={3.2} />}
                       {got !== undefined && <b className="cart-percent">{Math.floor(got)}%</b>}
                     </span>
-                    <span className="cart-title"><b>{pack ? pack.title : "Your own pack"}</b></span>
+                    <span className="cart-title"><b>{pack ? pack.title : "Your own pack"}</b>{pack && <small>{pack.kind}</small>}</span>
                   </span>
                   <span className="cart-pins" />
                 </button>

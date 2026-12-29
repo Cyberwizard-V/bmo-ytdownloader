@@ -8,22 +8,15 @@ import { Choice } from "./inputs";
 import { COLORS, ICONS, PLAIN } from "./looks";
 import { PackSelect } from "./PackSelect";
 import { useStable } from "./smooth";
-import { draggingOut, dragOut, usePlayer, type Sounds } from "./sounds";
+import { draggingOut, dragOut, useDrawn, usePlayer, type Sounds } from "./sounds";
 import type { Look, Made, Sound } from "./types";
 
 const count = (n: number) => (n === 1 ? "1 sound" : `${n} sounds`);
 
-const leftOut = ({ skipped }: Made) => (skipped ? ` ${skipped} didn't fit: 60 MB for one sound and 1000 sounds is the most.` : "");
+/** Without capitals, accents and punctuation, so "kaching" finds "Ka-ching". */
+const plain = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, "");
 
-/** Works wherever the focus is, also after the focused button has disappeared. */
-function useEscape(close: () => void) {
-  const latest = useStable(close);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && latest();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [latest]);
-}
+const leftOut = ({ skipped }: Made) => (skipped ? ` ${skipped} didn't fit: 60 MB for one sound and 1000 sounds is the most.` : "");
 
 /** Pick an icon and a color, and see them on a cartridge right away. */
 function LookPicker({ look, name, onChange }: { look: Look; name: string; onChange: (look: Look) => void }) {
@@ -58,9 +51,12 @@ const Tile = memo(function Tile(props: {
   onReveal: (sound: Sound) => void;
 }) {
   const { sound, playing } = props;
-  const bars = sound.shape.map((h, i) => <i key={i} style={{ height: `${8 + (h / 255) * 92}%` }} />);
+  const tile = useRef<HTMLLIElement>(null);
+  const { seconds, shape } = useDrawn(sound, tile) ?? sound;
+  const bars = shape.map((h, i) => <i key={i} style={{ height: `${8 + (h / 255) * 92}%` }} />);
   return (
     <li
+      ref={tile}
       className="tile"
       data-playing={playing !== null || undefined}
       draggable
@@ -81,7 +77,7 @@ const Tile = memo(function Tile(props: {
             </span>
           )}
         </span>
-        {sound.seconds !== null && <small>{sound.seconds.toFixed(1)} s</small>}
+        {seconds !== null && <small>{seconds.toFixed(1)} s</small>}
       </button>
       <button className="tile-more" aria-label={`Show ${sound.name} in its folder`} title="Show in folder" onClick={() => props.onReveal(sound)}><FolderOpen size={16} /></button>
     </li>
@@ -102,7 +98,11 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
   // Searching looks through every pack, because you rarely remember where a sound was.
   const groups = useMemo(() => {
     const pool = words ? installed.flatMap((p) => p.sounds) : current?.sounds ?? [];
-    const found = pool.filter((x) => !words || words.split(/\s+/).every((w) => `${x.name} ${x.category}`.toLowerCase().includes(w)));
+    const parts = words.split(/\s+/).map(plain);
+    const found = pool.filter((x) => {
+      const text = plain(`${x.name} ${x.category}`), joined = text.replace(/\s/g, "");
+      return parts.every((w) => text.includes(w) || joined.includes(w));
+    });
     const groups = new Map<string, Sound[]>();
     for (const sound of found) {
       const name = sound.category || "Other";
@@ -128,7 +128,7 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
     player.stop();
     dragOut(sound).catch(onError);
   });
-  const reveal = useStable((sound: Sound) => void backend.showInFolder(sound.path).catch(onError));
+  const reveal = useStable((sound: Sound) => { if (!draggingOut) backend.showInFolder(sound.path).catch(onError); });
 
   // Looking at your own pack? Then that's probably the one you mean.
   const owns = installed.filter((p) => !p.id);
@@ -143,6 +143,7 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
   const getting = Object.keys(s.progress).length > 0;
   const [mood, line]: [Mood, string] =
     getting ? ["busy", "BMO is fetching sounds"]
+    : s.copying ? ["busy", "BMO is copying sounds"]
     : player.playing ? ["cheering", "Drag it to your editor!"]
     : current ? ["happy", "Drag a sound to your editor!"]
     : !s.front ? ["happy", "Make your own!"]
@@ -159,6 +160,7 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
           onPick={(title) => { s.select(title); setSearch(""); setCategory(null); }}
           onStep={s.step}
           onRemove={(pack) => { player.stop(); s.setLeaving(pack); }}
+          onSources={() => void backend.openLink("sounds").catch(onError)}
         />
       )}
 
@@ -188,7 +190,7 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
                 onChange={(e) => player.changeVolume(Number(e.target.value))}
               />
             </span>
-            {!words && current && !current.id && <button className="quiet" onClick={() => backend.pickSounds().then((p) => p && s.make(current.title, p, null).then((made) => made && onNote(`Added ${count(made.count)}.${leftOut(made)}`)), onError)}><Plus size={16} /> Add sounds</button>}
+            {!words && current && !current.id && <button className="quiet" disabled={s.copying > 0} onClick={() => backend.pickSounds().then((p) => p && s.make(current.title, p, null).then((made) => made && onNote(`Added ${count(made.count)}.${leftOut(made)}`)), onError)}><Plus size={16} /> Add sounds</button>}
             {!words && current && missing > 0 && !(current.id! in s.progress) && <button className="quiet" onClick={() => void s.install(current)}><Download size={16} /> Get {missing} missing</button>}
             {!words && current && !current.id && <button className="quiet" onClick={() => s.setStyling(current)}><Palette size={16} /> Change look</button>}
           </div>
@@ -231,7 +233,6 @@ export function PackDialog({ sounds: s, onError, onNote }: { sounds: Sounds; onE
   const [look, setLook] = useState(PLAIN);
   const [busy, setBusy] = useState(false);
   const close = () => !busy && s.setMaking(null);
-  useEscape(close);
   const add = (picked: string[] | string | null) => picked && s.setMaking([...new Set(paths.concat(picked))]);
   const make = async () => {
     setBusy(true);
@@ -240,10 +241,11 @@ export function PackDialog({ sounds: s, onError, onNote }: { sounds: Sounds; onE
     else setBusy(false);
   };
   return (
-    <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <motion.form
         className="card dialog pack-dialog"
         role="dialog"
+        aria-modal
         aria-label="Make your own pack"
         initial={{ scale: 0.94 }}
         animate={{ scale: 1 }}
@@ -263,7 +265,7 @@ export function PackDialog({ sounds: s, onError, onNote }: { sounds: Sounds; onE
           ? <ul className="chosen">{paths.map((p) => <li key={p}>{last(p)}<button type="button" aria-label={`Leave out ${last(p)}`} onClick={() => s.setMaking(paths.filter((x) => x !== p))}><X size={15} /></button></li>)}</ul>
           : <p>You can also drop files or folders on BMO. Folders inside a folder become categories, and BMO makes copies, so your originals stay where they are.</p>}
         <div className="actions">
-          <button type="button" className="secondary" disabled={busy} onClick={close}>Cancel</button>
+          <button type="button" data-escape className="secondary" disabled={busy} onClick={close}>Cancel</button>
           <button className="primary" disabled={busy || !paths.length || !name.trim()}>Make pack</button>
         </div>
       </motion.form>
@@ -275,24 +277,23 @@ export function PackDialog({ sounds: s, onError, onNote }: { sounds: Sounds; onE
 export function RemoveDialog({ sounds: s, onNote }: { sounds: Sounds; onNote: (text: string) => void }) {
   const pack = s.leaving!;
   const close = () => s.setLeaving(null);
-  useEscape(close);
   const remove = () => {
     close();
     void s.remove(pack).then((gone) => gone && onNote(`${pack.title} is removed. You can usually get it back from the Recycle Bin.`));
   };
   return (
-    <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className="card dialog pack-dialog" role="alertdialog" aria-label={`Remove ${pack.title}?`} initial={{ scale: 0.94 }} animate={{ scale: 1 }}>
+    <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <motion.div className="card dialog pack-dialog" role="alertdialog" aria-modal aria-describedby="remove-text" aria-label={`Remove ${pack.title}?`} initial={{ scale: 0.94 }} animate={{ scale: 1 }}>
         <div className="leaving">
           <span className="leaving-icon"><CartridgeArt id={pack.id} look={pack.look} /></span>
           <h2>Remove {pack.title}?</h2>
         </div>
-        <p>
+        <p id="remove-text">
           {pack.sounds.length === 1 ? "Its sound goes" : `Its ${pack.sounds.length} sounds go`} to the Recycle Bin. Are you still editing a video with {pack.sounds.length === 1 ? "it" : "them"}? Then your editor can't find {pack.sounds.length === 1 ? "it" : "them"} anymore.
           {pack.id && " You can always get this pack again."}
         </p>
         <div className="actions">
-          <button className="secondary" autoFocus onClick={close}>Keep it</button>
+          <button data-escape className="secondary" autoFocus onClick={close}>Keep it</button>
           <button className="primary" onClick={remove}>Remove</button>
         </div>
       </motion.div>
@@ -304,14 +305,13 @@ export function RemoveDialog({ sounds: s, onNote }: { sounds: Sounds; onNote: (t
 export function LookDialog({ sounds: s }: { sounds: Sounds }) {
   const pack = s.styling!;
   const [look, setLook] = useState(pack.look ?? PLAIN);
-  useEscape(() => s.setStyling(null));
   return (
-    <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className="card dialog pack-dialog" role="dialog" aria-label={`Change the look of ${pack.title}`} initial={{ scale: 0.94 }} animate={{ scale: 1 }}>
+    <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <motion.div className="card dialog pack-dialog" role="dialog" aria-modal aria-label={`Change the look of ${pack.title}`} initial={{ scale: 0.94 }} animate={{ scale: 1 }}>
         <h2>How should it look?</h2>
         <LookPicker look={look} name={pack.title} onChange={setLook} />
         <div className="actions">
-          <button className="secondary" onClick={() => s.setStyling(null)}>Cancel</button>
+          <button data-escape className="secondary" onClick={() => s.setStyling(null)}>Cancel</button>
           <button className="primary" autoFocus onClick={() => void s.style(pack, look)}>Save</button>
         </div>
       </motion.div>

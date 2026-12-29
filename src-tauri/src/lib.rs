@@ -155,6 +155,7 @@ fn open_link(handle: tauri::AppHandle, link: &str) -> Result<(), String> {
     let url = match link {
         "idea" => format!("{repo}/issues/new?title=Idea%3A%20"),
         "code" => repo.into(),
+        "sounds" => format!("{repo}/blob/main/sounds/README.md"),
         _ => return Err("BMO doesn't know that page.".into()),
     };
     handle.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())

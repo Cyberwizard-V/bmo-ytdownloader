@@ -93,8 +93,9 @@ export function playUi(name: UiSound) {
   if (!context) return;
   const at = performance.now();
   if (name === "error") {
-    if (at - failed < ERROR_GAP) return;
+    const again = at - failed < ERROR_GAP;
     failed = at;
+    if (again) return;
   }
   if (last && at - last.at < GAP) {
     if (!RESULT.has(name) || RESULT.has(last.name)) return;
