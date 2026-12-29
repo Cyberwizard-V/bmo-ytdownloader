@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Pasting a link, watching the download fill up like liquid, then converting a batch of files to MP3" width="736">
+  <img src="docs/demo.gif" alt="Pasting a link, watching the download fill up like liquid, then converting a batch of files to MP3, then choosing a sound pack" width="736">
 </p>
 
 ## What BMO can do
@@ -35,9 +35,9 @@ BMO also has feelings: the eyes follow your mouse, and the face changes when BMO
 
 ## New in 0.3.3
 
-- **Sound packs.** Four optional packs with 268 sounds for memes, editing and games, sorted into categories. All of them are free to use in your videos.
+- **Sound packs.** Four optional packs with 268 sounds, sorted into categories: Technically Funny, Fix It in Post, Skill Issue and the Glorbipack. All of them are free to use in your videos.
 - **Drag to your editor.** Click a sound to hear it, then drag it from BMO onto your timeline.
-- **Your own packs**, made from sounds on your PC.
+- **Your own packs**, made from sounds on your PC, with an icon and a color you pick.
 - **A select screen** for the packs, like choosing a game on an old console.
 - **Soft pops and clicks** when you press things. You can turn them off in **Settings**.
 
