@@ -96,6 +96,8 @@ export function useSounds(onError: (e: unknown) => void) {
   /** The pack whose icon and color are being changed. */
   const [styling, setStyling] = useState<Pack | null>(null);
 
+  /** The pack BMO asks about before it goes. */
+  const [leaving, setLeaving] = useState<Pack | null>(null);
   /** The title of the pack that's on its way out. */
   const [removing, setRemoving] = useState<string | null>(null);
 
@@ -152,7 +154,7 @@ export function useSounds(onError: (e: unknown) => void) {
 
   const installed = packs?.filter((p) => p.sounds.length) ?? [];
   const current = installed.find((p) => p.title === selected) ?? installed[0] ?? null;
-  return { packs, installed, current, progress, removing, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
+  return { packs, installed, current, progress, leaving, setLeaving, removing, making, styling, load, select: setSelected, install, remove, make, style, setMaking, setStyling };
 }
 
 export type Sounds = ReturnType<typeof useSounds>;

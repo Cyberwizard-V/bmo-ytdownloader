@@ -27,14 +27,11 @@ function useEscape(close: () => void) {
 
 function Cartridge(props: { pack: Pack; selected: boolean; removing: boolean; percent?: number; onSelect: () => void; onGet: () => void; onRemove: () => void }) {
   const { pack, percent } = props;
-  // The first press only asks, because the button is easy to hit by accident.
-  const [sure, setSure] = useState(false);
-  const asked = useRef(0);
   const installed = pack.sounds.length > 0;
   const getting = percent !== undefined;
   const { Icon, color } = lookOf(pack.id, pack.look);
   return (
-    <li className="pack-slot" onPointerLeave={() => setSure(false)}>
+    <li className="pack-slot">
       <div className="pack-lift" data-in={(installed && props.selected) || undefined} style={{ "--pack": color } as CSSProperties}>
         <button
           className="pack"
@@ -60,19 +57,11 @@ function Cartridge(props: { pack: Pack; selected: boolean; removing: boolean; pe
         {installed && !getting && !props.removing && (
           <button
             className="pack-remove"
-            data-sure={sure || undefined}
-            aria-label={sure ? `Yes, remove ${pack.title}` : `Remove ${pack.title}`}
+            aria-label={`Remove ${pack.title}`}
             title="Remove this pack"
-            onBlur={() => setSure(false)}
-            onClick={() => {
-              // A double click or a held key isn't an answer.
-              if (sure && Date.now() - asked.current < 500) return;
-              asked.current = Date.now();
-              setSure(!sure);
-              if (sure) props.onRemove();
-            }}
+            onClick={props.onRemove}
           >
-            {sure ? "Remove?" : <Trash2 size={15} strokeWidth={2.6} />}
+            <Trash2 size={15} strokeWidth={2.6} />
           </button>
         )}
       </div>
@@ -221,7 +210,7 @@ export function SoundsPage({ sounds: s, onError, onNote }: { sounds: Sounds; onE
               onGet={() => void s.install(pack)}
               onRemove={() => {
                 player.stop();
-                void s.remove(pack).then((gone) => gone && onNote(`${pack.title} is removed. You can usually get it back from the Recycle Bin.`));
+                s.setLeaving(pack);
               }}
             />
           ))}
@@ -337,6 +326,36 @@ export function PackDialog({ sounds: s, onError, onNote }: { sounds: Sounds; onE
           <button className="primary" disabled={busy || !paths.length || !name.trim()}>Make pack</button>
         </div>
       </motion.form>
+    </motion.div>
+  );
+}
+
+/** Asks before a pack goes. */
+export function RemoveDialog({ sounds: s, onNote }: { sounds: Sounds; onNote: (text: string) => void }) {
+  const pack = s.leaving!;
+  const { Icon, color } = lookOf(pack.id, pack.look);
+  const close = () => s.setLeaving(null);
+  useEscape(close);
+  const remove = () => {
+    close();
+    void s.remove(pack).then((gone) => gone && onNote(`${pack.title} is removed. You can usually get it back from the Recycle Bin.`));
+  };
+  return (
+    <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div className="card dialog pack-dialog" role="alertdialog" aria-label={`Remove ${pack.title}?`} initial={{ scale: 0.94 }} animate={{ scale: 1 }}>
+        <div className="leaving">
+          <span className="leaving-icon" style={{ background: color }} aria-hidden><Icon size={28} strokeWidth={2.4} /></span>
+          <h2>Remove {pack.title}?</h2>
+        </div>
+        <p>
+          {pack.sounds.length === 1 ? "Its sound goes" : `Its ${pack.sounds.length} sounds go`} to the Recycle Bin. Are you still editing a video with {pack.sounds.length === 1 ? "it" : "them"}? Then your editor can't find {pack.sounds.length === 1 ? "it" : "them"} anymore.
+          {pack.id && " You can always get this pack again."}
+        </p>
+        <div className="actions">
+          <button className="secondary" autoFocus onClick={close}>Keep it</button>
+          <button className="primary" onClick={remove}>Remove</button>
+        </div>
+      </motion.div>
     </motion.div>
   );
 }
